@@ -47,7 +47,7 @@ public class OverlaySettings
     // true = Mausklicks gehen durch das Overlay hindurch ins Spiel
     public bool KlicksDurchlassen { get; set; } = false;
 
-    // Farben: #RRGGBB oder #AARRGGBB (AA = Deckkraft)
+    // Farben: #RRGGBB oder #AARRGGBB (AA = Deckkraft, beim Hintergrund nur für die Leiste)
     public string FarbeHintergrund { get; set; } = "#CC12141C";
     public string FarbeRahmen { get; set; } = "#FF3A4060";
     public string FarbeUhr { get; set; } = "#FFFFFF";

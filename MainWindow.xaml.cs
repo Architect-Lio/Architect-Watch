@@ -86,7 +86,7 @@ public partial class MainWindow : Window
             _settings = OverlaySettings.Load();
             var background = Brush(_settings.FarbeHintergrund);
             var solid = background.Color;
-            solid.A = 255; // Fenster mit Eingaben sind nicht durchsichtig
+            solid.A = 255; // nur die Leiste ist durchsichtig
             var theme = Application.Current.Resources;
             theme["PanelBrush"] = background;
             theme["WindowBrush"] = new SolidColorBrush(solid);

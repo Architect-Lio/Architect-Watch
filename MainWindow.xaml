@@ -9,7 +9,7 @@
 
     <!-- Hier änderst du Aufbau und Abstände. Das Aussehen steht in Theme.xaml, Farben und Schrift in settings.json. -->
     <Border x:Name="Panel" CornerRadius="14" BorderThickness="1"
-            Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource FrameBrush}">
+            Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource FrameBrush}">
         <Border.ContextMenu>
             <ContextMenu>
                 <MenuItem Header="Einstellungen" Click="OpenMenu_Click" />
