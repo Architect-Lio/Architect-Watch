@@ -37,6 +37,9 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($env:BUNGIE_API_KEY)) {
             throw "Das Secret BUNGIE_API_KEY fehlt (Settings > Secrets and variables > Actions)."
           }
+          if ($env:BUNGIE_API_KEY.Trim() -notmatch '^[0-9a-f]{32}$') {
+            throw "BUNGIE_API_KEY ist kein Bungie-Schlüssel (32 Zeichen, nur 0-9 und a-f). Steht dort vielleicht der Dateipfad?"
+          }
           Set-Content api-key.txt $env:BUNGIE_API_KEY.Trim() -NoNewline
 
       - uses: actions/setup-dotnet@v6
