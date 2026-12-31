@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Architect.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApiKeyFile Condition="'$(ApiKeyFile)' == ''">api-key.txt</ApiKeyFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <None Update="Lizenzen.txt;Lizenz-WebView2.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Der Bungie-API-Schlüssel wird beim Bauen in die App eingebettet. -->
+  <ItemGroup Condition="Exists('$(ApiKeyFile)')">
+    <EmbeddedResource Include="$(ApiKeyFile)" LogicalName="api-key" />
+  </ItemGroup>
+
+</Project>

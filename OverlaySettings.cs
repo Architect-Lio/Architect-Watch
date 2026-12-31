@@ -1,0 +1,106 @@
+using System.Globalization;
+using System.IO;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+
+namespace Architect;
+
+/// <summary>Eine Taste, die ein DIM-Loadout ausrüstet.</summary>
+public class LoadoutHotkey
+{
+    public string Taste { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Loadout { get; set; } = "";
+    public string Charakter { get; set; } = "";
+
+    /// <summary>Sortiert Loadout-Namen: Zahlen nach ihrem Wert (2 vor 10), danach alphabetisch.</summary>
+    public static readonly StringComparer NameOrder =
+        StringComparer.Create(CultureInfo.CurrentCulture, CompareOptions.NumericOrdering | CompareOptions.IgnoreCase);
+}
+
+/// <summary>Alles, was sich ohne Neubauen ändern lässt. Liegt als settings.json neben der EXE.</summary>
+public class OverlaySettings
+{
+    public bool UhrAnzeigen { get; set; } = true;
+    public bool TimerAnzeigen { get; set; } = true;
+    public bool TrackerAnzeigen { get; set; } = true;
+    public bool AktivitaetAnzeigen { get; set; } = true;
+    public bool ResetAnzeigen { get; set; } = true;
+    public bool DimAnzeigen { get; set; } = true;
+
+    // Schmale Leiste für das Spiel. LeisteSeite: Links, Mitte oder Rechts
+    public bool LeisteAnzeigen { get; set; } = true;
+    public bool LeisteNurImSpiel { get; set; } = false;
+    public bool LeisteUnten { get; set; } = false;
+    public string LeisteSeite { get; set; } = "Mitte";
+
+    // Verschiebung in Pixeln: X nach rechts, Y nach unten, negativ in die Gegenrichtung
+    public int LeisteVersatzX { get; set; } = 0;
+    public int LeisteVersatzY { get; set; } = 0;
+
+    // Zusätzliche Infos: Uhr, Heute, Reset, Post, Tresor, Power, Loadout
+    public List<string> LeisteInfos { get; set; } = ["Uhr", "Heute", "Loadout"];
+
+    // true = das Overlay bleibt vor allen anderen Fenstern (Stecknadel)
+    public bool Angepinnt { get; set; } = false;
+
+    // true = Mausklicks gehen durch das Overlay hindurch ins Spiel
+    public bool KlicksDurchlassen { get; set; } = false;
+
+    // Farben: #RRGGBB oder #AARRGGBB (AA = Deckkraft)
+    public string FarbeHintergrund { get; set; } = "#CC12141C";
+    public string FarbeRahmen { get; set; } = "#FF3A4060";
+    public string FarbeUhr { get; set; } = "#FFFFFF";
+    public string FarbeText { get; set; } = "#D5DAE8";
+    public string FarbeTimerAktiv { get; set; } = "#5FE3A1";
+    public string FarbeTimerPause { get; set; } = "#8C93A8";
+    public string Schriftart { get; set; } = "Segoe UI";
+
+    public string TasteStartStopp { get; set; } = "Ctrl+Alt+S";
+    public string TasteReset { get; set; } = "Ctrl+Alt+R";
+    public string TasteKlicks { get; set; } = "Ctrl+Alt+K";
+    public string TasteLeiste { get; set; } = "Ctrl+Alt+B";
+
+    // Wird im DIM-Menü unter "Loadout-Hotkeys" eingestellt
+    public List<LoadoutHotkey> LoadoutHotkeys { get; set; } = [];
+
+    // MP3 oder WAV, leer = kein Sound
+    public string SoundStart { get; set; } = "";
+    public string SoundStopp { get; set; } = "";
+    public int Lautstaerke { get; set; } = 30;
+
+    public string BungieName { get; set; } = "";
+    public int TrackerMinuten { get; set; } = 5;
+
+    public double PositionLinks { get; set; } = 40;
+    public double PositionOben { get; set; } = 40;
+
+    public static string FilePath { get; } = Path.Combine(AppContext.BaseDirectory, "settings.json");
+
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        AllowTrailingCommas = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // "+" und Umlaute lesbar lassen
+    };
+
+    public static OverlaySettings Load()
+    {
+        if (File.Exists(FilePath))
+            return JsonSerializer.Deserialize<OverlaySettings>(File.ReadAllText(FilePath), Options) ?? new();
+
+        var defaults = new OverlaySettings();
+        defaults.Save();
+        return defaults;
+    }
+
+    /// <summary>Liest die Datei vorher neu ein, damit Änderungen aus dem Editor erhalten bleiben.</summary>
+    public static void Update(Action<OverlaySettings> change)
+    {
+        var current = Load();
+        change(current);
+        current.Save();
+    }
+
+    private void Save() => File.WriteAllText(FilePath, JsonSerializer.Serialize(this, Options));
+}

@@ -1,0 +1,223 @@
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Architect;
+
+public record TrackerStats(int RaidsToday, int RaidsWeek, int DungeonsToday, int DungeonsWeek);
+
+/// <summary>Der Raid oder Dungeon, in dem der Spieler gerade ist.</summary>
+public record CurrentActivity(uint Hash, int Mode, string Name, DateTimeOffset Started);
+
+/// <summary>Ergebnis eines beendeten Runs. FromBeginning ist false, wenn an einem Checkpoint gestartet wurde.</summary>
+public record RunResult(bool Completed, TimeSpan Duration, bool FromBeginning);
+
+/// <summary>Liest Raid- und Dungeon-Daten über die offizielle Bungie-API.</summary>
+public class BungieTracker(HttpClient http)
+{
+    private const string Root = "https://www.bungie.net/Platform/Destiny2/";
+    private const string ReportRoot = "https://stats.bungie.net/Platform/Destiny2/Stats/PostGameCarnageReport/";
+    private const int RaidMode = 4;
+    private const int DungeonMode = 82;
+    private const int PageSize = 100;
+    private const int MaxReports = 30; // so viele schnellste Runs werden für die Bestzeit höchstens geprüft
+
+    private readonly Dictionary<string, (int Type, string Id)> _players = [];
+    private readonly Dictionary<uint, string> _activityNames = [];
+
+    // ---------- Zähler ----------
+
+    public async Task<TrackerStats> GetStatsAsync(string bungieName, string apiKey, DateTimeOffset now)
+    {
+        var today = new DateTimeOffset(now.Date, now.Offset);
+        var week = WeekStart(now);
+        var since = today < week ? today : week;
+
+        var raids = await Completions(bungieName, apiKey, RaidMode, since);
+        var dungeons = await Completions(bungieName, apiKey, DungeonMode, since);
+        return new TrackerStats(
+            raids.Count(t => t >= today), raids.Count(t => t >= week),
+            dungeons.Count(t => t >= today), dungeons.Count(t => t >= week));
+    }
+
+    /// <summary>Letzter wöchentlicher Reset: Dienstag, 17:00 UTC.</summary>
+    public static DateTimeOffset WeekStart(DateTimeOffset now)
+    {
+        var shifted = now.UtcDateTime.AddHours(-17);
+        var daysSinceTuesday = ((int)shifted.DayOfWeek - (int)DayOfWeek.Tuesday + 7) % 7;
+        return new DateTimeOffset(shifted.Date.AddDays(-daysSinceTuesday).AddHours(17), TimeSpan.Zero);
+    }
+
+    private async Task<List<DateTimeOffset>> Completions(string bungieName, string apiKey, int mode, DateTimeOffset since)
+    {
+        var found = new Dictionary<string, DateTimeOffset>();
+        await foreach (var run in History(bungieName, apiKey, mode, since))
+            if (IsCompleted(run)) found[InstanceId(run)] = Period(run);
+        return found.Values.ToList();
+    }
+
+    // ---------- Aktuelle Aktivität und Bestzeit ----------
+
+    /// <summary>Null, wenn der Spieler gerade in keinem Raid oder Dungeon ist.</summary>
+    public async Task<CurrentActivity?> GetCurrentAsync(string bungieName, string apiKey)
+    {
+        var (type, id) = await FindPlayer(bungieName, apiKey);
+        var profile = await Send(HttpMethod.Get, $"{type}/Profile/{id}/?components=204", apiKey);
+        if (!profile.TryGetProperty("characterActivities", out var component) ||
+            !component.TryGetProperty("data", out var characters))
+            return null;
+
+        foreach (var character in characters.EnumerateObject())
+        {
+            var hash = character.Value.GetProperty("currentActivityHash").GetUInt32();
+            if (hash == 0 || !character.Value.TryGetProperty("currentActivityModeTypes", out var modes) ||
+                modes.ValueKind != JsonValueKind.Array)
+                continue;
+
+            var mode = modes.EnumerateArray().Select(m => m.GetInt32())
+                .FirstOrDefault(m => m is RaidMode or DungeonMode);
+            if (mode == 0) continue;
+
+            var started = character.Value.GetProperty("dateActivityStarted").GetDateTimeOffset();
+            return new CurrentActivity(hash, mode, await ActivityName(hash, apiKey), started);
+        }
+        return null;
+    }
+
+    /// <summary>Schnellster geschaffter Run ab dem ersten Encounter. Checkpoint-Runs zählen nicht.</summary>
+    public async Task<TimeSpan?> GetBestAsync(string bungieName, string apiKey, CurrentActivity activity)
+    {
+        var runs = new Dictionary<string, double>();
+        await foreach (var run in History(bungieName, apiKey, activity.Mode, DateTimeOffset.MinValue))
+            if (IsCompleted(run) && IsActivity(run, activity.Hash))
+                runs[InstanceId(run)] = Seconds(run);
+
+        foreach (var (instance, seconds) in runs.OrderBy(r => r.Value).Take(MaxReports))
+            if (await StartedFromBeginning(instance, apiKey))
+                return TimeSpan.FromSeconds(seconds);
+        return null;
+    }
+
+    /// <summary>Sucht den beendeten Run in der Historie. Null, solange Bungie ihn noch nicht eingetragen hat.</summary>
+    public async Task<RunResult?> FindRunAsync(string bungieName, string apiKey, CurrentActivity activity)
+    {
+        await foreach (var run in History(bungieName, apiKey, activity.Mode, activity.Started.AddMinutes(-5)))
+            if (IsActivity(run, activity.Hash))
+                return new RunResult(IsCompleted(run), TimeSpan.FromSeconds(Seconds(run)),
+                    await StartedFromBeginning(InstanceId(run), apiKey));
+        return null;
+    }
+
+    private async Task<bool> StartedFromBeginning(string instanceId, string apiKey)
+    {
+        var report = await Send(HttpMethod.Get, $"{ReportRoot}{instanceId}/", apiKey);
+        return report.TryGetProperty("activityWasStartedFromBeginning", out var value) &&
+               value.ValueKind == JsonValueKind.True;
+    }
+
+    private async Task<string> ActivityName(uint hash, string apiKey)
+    {
+        if (_activityNames.TryGetValue(hash, out var known)) return known;
+        var definition = await Send(HttpMethod.Get, $"Manifest/DestinyActivityDefinition/{hash}/?lc=de", apiKey);
+        return _activityNames[hash] =
+            definition.GetProperty("displayProperties").GetProperty("name").GetString() ?? "Unbekannt";
+    }
+
+    // ---------- Spieler und Historie ----------
+
+    public static (string Name, int Code) ParseName(string bungieName)
+    {
+        var split = bungieName.LastIndexOf('#');
+        if (split < 1 || !int.TryParse(bungieName[(split + 1)..], out var code))
+            throw new FormatException("Der Name muss wie Name#1234 aussehen.");
+        return (bungieName[..split], code);
+    }
+
+    private async Task<(int Type, string Id)> FindPlayer(string bungieName, string apiKey)
+    {
+        if (_players.TryGetValue(bungieName, out var known)) return known;
+
+        var (name, code) = ParseName(bungieName);
+        var players = await Send(HttpMethod.Post, "SearchDestinyPlayerByBungieName/-1/", apiKey,
+            new { displayName = name, displayNameCode = code });
+        foreach (var player in players.EnumerateArray())
+        {
+            // Bei Cross-Save zählt nur das Konto, auf das umgeleitet wird.
+            var type = player.GetProperty("membershipType").GetInt32();
+            var crossSave = player.GetProperty("crossSaveOverride").GetInt32();
+            if (crossSave == 0 || crossSave == type)
+                return _players[bungieName] = (type, player.GetProperty("membershipId").GetString()!);
+        }
+        throw new InvalidOperationException("Spieler nicht gefunden.");
+    }
+
+    /// <summary>Alle Runs eines Modus seit einem Zeitpunkt, je Charakter die neuesten zuerst.</summary>
+    private async IAsyncEnumerable<JsonElement> History(string bungieName, string apiKey, int mode, DateTimeOffset since)
+    {
+        var (type, id) = await FindPlayer(bungieName, apiKey);
+        var profile = await Send(HttpMethod.Get, $"{type}/Profile/{id}/?components=200", apiKey);
+        if (!profile.GetProperty("characters").TryGetProperty("data", out var characters))
+            throw new InvalidOperationException("Profil ist privat.");
+
+        foreach (var character in characters.EnumerateObject())
+        {
+            for (var page = 0; ; page++)
+            {
+                var history = await Send(HttpMethod.Get,
+                    $"{type}/Account/{id}/Character/{character.Name}/Stats/Activities/?mode={mode}&count={PageSize}&page={page}",
+                    apiKey);
+                if (!history.TryGetProperty("activities", out var activities)) break;
+
+                var reachedOld = false;
+                foreach (var run in activities.EnumerateArray())
+                {
+                    if (Period(run) < since) { reachedOld = true; break; }
+                    yield return run;
+                }
+                if (reachedOld || activities.GetArrayLength() < PageSize) break;
+            }
+        }
+    }
+
+    private static DateTimeOffset Period(JsonElement run) => run.GetProperty("period").GetDateTimeOffset();
+
+    private static string InstanceId(JsonElement run) =>
+        run.GetProperty("activityDetails").GetProperty("instanceId").GetString()!;
+
+    private static bool IsActivity(JsonElement run, uint hash)
+    {
+        var details = run.GetProperty("activityDetails");
+        return details.GetProperty("referenceId").GetUInt32() == hash ||
+               details.GetProperty("directorActivityHash").GetUInt32() == hash;
+    }
+
+    private static bool IsCompleted(JsonElement run) =>
+        Value(run, "completed") == 1 && Value(run, "completionReason") == 0;
+
+    private static double Seconds(JsonElement run) => Value(run, "activityDurationSeconds");
+
+    private static double Value(JsonElement run, string name) =>
+        run.GetProperty("values").GetProperty(name).GetProperty("basic").GetProperty("value").GetDouble();
+
+    private async Task<JsonElement> Send(HttpMethod method, string path, string apiKey, object? body = null)
+    {
+        var url = path.StartsWith("https://") ? path : Root + path;
+        using var request = new HttpRequestMessage(method, url);
+        request.Headers.Add("X-API-Key", apiKey);
+        if (body != null) request.Content = JsonContent.Create(body);
+
+        using var response = await http.SendAsync(request);
+        JsonElement json;
+        try
+        {
+            json = await response.Content.ReadFromJsonAsync<JsonElement>();
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        {
+            throw new HttpRequestException($"Bungie antwortet mit HTTP {(int)response.StatusCode}.");
+        }
+        if (json.GetProperty("ErrorCode").GetInt32() != 1)
+            throw new HttpRequestException(json.GetProperty("Message").GetString());
+        return json.GetProperty("Response");
+    }
+}

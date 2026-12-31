@@ -1,0 +1,66 @@
+<Window x:Class="Architect.DimMenuWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Architect – DIM" Style="{StaticResource PanelWindow}" ShowInTaskbar="False"
+        SizeToContent="WidthAndHeight" MouseLeftButtonDown="Window_MouseLeftButtonDown">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Margin="12,12,12,4">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="4,0,0,6">
+                        <Path Data="{StaticResource DimIcon}" Fill="#F37321" Stretch="Uniform" Width="24" Height="24" />
+                        <TextBlock Text="DIM" FontSize="22" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <!-- Tag = Seite in DIM -->
+                    <StackPanel Button.Click="Page_Click">
+                        <Button Style="{StaticResource RowButton}" Content="Inventar" Tag="inventory" />
+                        <Button Style="{StaticResource RowButton}" Content="Loadouts" Tag="loadouts" />
+                        <Button Style="{StaticResource RowButton}" Content="Loadout-Optimizer" Tag="optimizer" />
+                        <Button Style="{StaticResource RowButton}" Content="Organizer" Tag="organizer" />
+                        <Button Style="{StaticResource RowButton}" Content="Händler" Tag="vendors" />
+                        <Button Style="{StaticResource RowButton}" Content="Fortschritt" Tag="progress" />
+                        <Button Style="{StaticResource RowButton}" Content="Sammlungen und Triumphe" Tag="records" />
+                        <Button Style="{StaticResource RowButton}" Content="DIM-Einstellungen" Tag="settings" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Loadout-Hotkeys" FontSize="16" Margin="4,0,0,4" />
+                    <TextBlock x:Name="EmptyText" Text="Noch keine Tasten vergeben" FontSize="12" Opacity="0.6" Margin="4,0,0,4" />
+                    <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="HotkeyList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="4,2">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="9"
+                                                Content="&#xE8BB;" ToolTip="Taste entfernen" Margin="4,0,0,0" Click="Remove_Click"
+                                                AutomationProperties.Name="{Binding Name, StringFormat=Entfernen {0}}" />
+                                        <Border DockPanel.Dock="Right" Background="{StaticResource PillBrush}" CornerRadius="7" Padding="9,2">
+                                            <TextBlock Text="{Binding Taste}" FontSize="12" />
+                                        </Border>
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <Button Style="{StaticResource Pill}" Content="Bearbeiten" Margin="4,6,4,2" Click="Edit_Click" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <Border Grid.Column="1" Style="{StaticResource SideBar}">
+            <StackPanel>
+                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="Schließen"
+                        AutomationProperties.Name="Schließen" Click="Close_Click" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

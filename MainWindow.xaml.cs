@@ -1,0 +1,570 @@
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace Architect;
+
+public partial class MainWindow : Window
+{
+    private const int WmHotkey = 0x0312;
+    private const int HotkeyToggle = 1;
+    private const int HotkeyReset = 2;
+    private const int HotkeyClicks = 3;
+    private const int HotkeyBar = 4;
+    private const int HotkeyLoadouts = 100; // 100, 101, … je Loadout
+    private const uint ModNoRepeat = 0x4000;
+    private const int GwlExStyle = -20;
+    private const int WsExTransparent = 0x20;
+
+    private readonly Stopwatch _stopwatch = new();
+    private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromMilliseconds(200) };
+    private readonly DispatcherTimer _trackerTimer = new();
+    private readonly DispatcherTimer _activityTimer = new() { Interval = TimeSpan.FromSeconds(30) };
+    private readonly MediaPlayer _player = new();
+    private readonly BungieTracker _tracker = new(new HttpClient { Timeout = TimeSpan.FromSeconds(20) });
+    private readonly string _apiKey = ReadApiKey();
+    private OverlaySettings _settings = new();
+    private readonly BarWindow _bar;
+    private DimWindow? _dim;
+    private DateTime _dimMenuClosed;
+    private int _loadoutKeys;
+    private RunWatcher? _watcher;
+    private readonly DispatcherTimer _dimTimer = new() { Interval = TimeSpan.FromMinutes(5) };
+    private TrackerStats? _stats;
+    private string _notice = "";
+    private DateTime _noticeUntil;
+    private bool _refreshing;
+    private bool _polling;
+    private bool _clicksHotkeyWorks;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        _bar = new BarWindow(); // erst hier, sonst gilt die Leiste als Hauptfenster
+        _clock.Tick += (_, _) => UpdateClock();
+        _trackerTimer.Tick += async (_, _) => await RefreshTracker();
+        _dimTimer.Tick += async (_, _) =>
+        {
+            if (NeedsDimInfos && _dim is { Connected: true }) await _dim.RefreshAsync();
+        };
+        _activityTimer.Tick += async (_, _) => await PollActivity();
+        SourceInitialized += (_, _) =>
+            HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)!.AddHook(WndProc);
+        Loaded += async (_, _) =>
+        {
+            LoadSettings();
+            Left = _settings.PositionLinks;
+            Top = _settings.PositionOben;
+            _clock.Start();
+            _dimTimer.Start();
+            StartDimInBackground();
+            if (StatusText.Text.Length > 0) return; // Fehlermeldung nicht überschreiben
+            await RefreshAll();
+        };
+        Closed += (_, _) => UnregisterHotkeys();
+    }
+
+    // ---------- Einstellungen ----------
+
+    private void LoadSettings()
+    {
+        StatusText.Text = "";
+        try
+        {
+            _settings = OverlaySettings.Load();
+            var background = Brush(_settings.FarbeHintergrund);
+            var solid = background.Color;
+            solid.A = 255; // Fenster mit Eingaben sind nicht durchsichtig
+            var theme = Application.Current.Resources;
+            theme["PanelBrush"] = background;
+            theme["WindowBrush"] = new SolidColorBrush(solid);
+            theme["FrameBrush"] = Brush(_settings.FarbeRahmen);
+            theme["TextBrush"] = Brush(_settings.FarbeText);
+            ClockText.Foreground = Brush(_settings.FarbeUhr);
+            FontFamily = new FontFamily(_settings.Schriftart);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or FormatException or IOException)
+        {
+            StatusText.Text = "Fehler in settings.json: " + ex.Message;
+        }
+
+        ClockText.Visibility = Visible(_settings.UhrAnzeigen);
+        TimerText.Visibility = Visible(_settings.TimerAnzeigen);
+        TimerButtons.Visibility = Visible(_settings.TimerAnzeigen);
+        ClockCard.Visibility = Visible(_settings.UhrAnzeigen || _settings.TimerAnzeigen);
+        ActivityCard.Visibility = Visible(_settings.AktivitaetAnzeigen);
+        TrackerRows.Visibility = Visible(_settings.TrackerAnzeigen);
+        ResetRow.Visibility = Visible(_settings.ResetAnzeigen);
+        TrackerCard.Visibility = Visible(_settings.TrackerAnzeigen || _settings.ResetAnzeigen);
+        DimButton.Visibility = Visible(_settings.DimAnzeigen);
+        RaidsToday.Text = RaidsWeek.Text = DungeonsToday.Text = DungeonsWeek.Text = "–";
+
+        _trackerTimer.Interval = TimeSpan.FromMinutes(Math.Clamp(_settings.TrackerMinuten, 2, 1440));
+        _trackerTimer.IsEnabled = NeedsTracker;
+        _stats = null;
+        _watcher = _settings.AktivitaetAnzeigen && _settings.BungieName.Length > 0 && _apiKey.Length > 0
+            ? new RunWatcher(_tracker, _settings.BungieName, _apiKey)
+            : null;
+        _activityTimer.IsEnabled = _watcher != null;
+        RegisterHotkeys();
+        ApplyClickThrough();
+        ApplyPin();
+        UpdateClock();
+        ApplyBar();
+    }
+
+    private bool NeedsTracker => _settings.TrackerAnzeigen || BarShows("Heute");
+
+    private bool NeedsDimInfos => _settings.DimAnzeigen && (BarShows("Post") || BarShows("Tresor") || BarShows("Power"));
+
+    private bool BarShows(string info) => _settings.LeisteAnzeigen && _settings.LeisteInfos.Contains(info);
+
+    private static Visibility Visible(bool show) => show ? Visibility.Visible : Visibility.Collapsed;
+
+    private static SolidColorBrush Brush(string color) => new((Color)ColorConverter.ConvertFromString(color));
+
+    // ---------- Uhr und Timer ----------
+
+    private void UpdateClock()
+    {
+        ClockText.Text = DateTime.Now.ToString("HH:mm:ss");
+        TimerText.Text = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
+        TimerText.Foreground = Brush(_stopwatch.IsRunning ? _settings.FarbeTimerAktiv : _settings.FarbeTimerPause);
+        TimerButton.Content = _stopwatch.IsRunning ? "\uE769" : "\uE768"; // Pause : Start
+
+        ActivityText.Text = _watcher?.Text(DateTimeOffset.Now) ?? "Kein Raid oder Dungeon aktiv";
+        if (_bar.IsVisible) UpdateBar();
+        var untilReset = BungieTracker.WeekStart(DateTimeOffset.Now).AddDays(7) - DateTimeOffset.Now;
+        ResetText.Text = $"{untilReset.Days} T {untilReset.Hours} Std {untilReset.Minutes} Min";
+    }
+
+    private void ToggleTimer()
+    {
+        if (_stopwatch.IsRunning) _stopwatch.Stop(); else _stopwatch.Start();
+        PlaySound(_stopwatch.IsRunning ? _settings.SoundStart : _settings.SoundStopp);
+        UpdateClock();
+    }
+
+    private void ResetTimer()
+    {
+        _stopwatch.Reset();
+        UpdateClock();
+    }
+
+    private void PlaySound(string path)
+    {
+        if (path.Length == 0) return;
+        var fullPath = Path.GetFullPath(path, AppContext.BaseDirectory);
+        if (!File.Exists(fullPath))
+        {
+            StatusText.Text = "Sound nicht gefunden: " + path;
+            return;
+        }
+        _player.Open(new Uri(fullPath));
+        _player.Volume = Math.Clamp(_settings.Lautstaerke, 0, 100) / 100.0;
+        _player.Play();
+    }
+
+    // ---------- Tracker (nur lesender Zugriff auf die offizielle Bungie-API) ----------
+
+    private async Task RefreshAll()
+    {
+        if (_settings.BungieName.Length == 0)
+        {
+            if (_settings.TrackerAnzeigen || _settings.AktivitaetAnzeigen)
+                StatusText.Text = "Trag in den Einstellungen deinen Bungie-Namen ein.";
+            return;
+        }
+        await RefreshTracker();
+        await PollActivity();
+    }
+
+    private async Task PollActivity()
+    {
+        if (_watcher == null || _polling) return;
+        _polling = true;
+        var finished = false;
+        try
+        {
+            finished = await _watcher.PollAsync(DateTimeOffset.Now);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Aktivität: " + ex.Message;
+        }
+        finally
+        {
+            _polling = false;
+        }
+        if (finished) await RefreshTracker();
+    }
+
+    private async Task RefreshTracker()
+    {
+        if (!NeedsTracker || _settings.BungieName.Length == 0 || _refreshing) return;
+        if (_apiKey.Length == 0)
+        {
+            StatusText.Text = "Tracker: In dieser Version fehlt der API-Schlüssel.";
+            return;
+        }
+
+        _refreshing = true;
+        try
+        {
+            var stats = await _tracker.GetStatsAsync(_settings.BungieName, _apiKey, DateTimeOffset.Now);
+            _stats = stats;
+            RaidsToday.Text = stats.RaidsToday.ToString();
+            RaidsWeek.Text = stats.RaidsWeek.ToString();
+            DungeonsToday.Text = stats.DungeonsToday.ToString();
+            DungeonsWeek.Text = stats.DungeonsWeek.ToString();
+            StatusText.Text = $"Stand {DateTime.Now:HH:mm}";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Tracker: " + ex.Message;
+        }
+        finally
+        {
+            _refreshing = false;
+        }
+    }
+
+    /// <summary>Der Schlüssel kommt beim Bauen aus api-key.txt in die App.</summary>
+    private static string ReadApiKey()
+    {
+        using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("api-key");
+        return stream == null ? "" : new StreamReader(stream).ReadToEnd().Trim();
+    }
+
+    private async void OpenMenu_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new SettingsWindow(_settings);
+        menu.BarMoved += _bar.Move;
+        if (menu.ShowDialog() != true)
+        {
+            ApplyBar(); // Vorschau zurücknehmen
+            return;
+        }
+        try
+        {
+            OverlaySettings.Update(menu.ApplyTo);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        {
+            StatusText.Text = "Nicht gespeichert: " + ex.Message;
+            return;
+        }
+        LoadSettings();
+        StartDimInBackground();
+        if (StatusText.Text.Length == 0) await RefreshAll(); // Fehlermeldung nicht überschreiben
+    }
+
+    private void DimButton_Click(object sender, RoutedEventArgs e)
+    {
+        // Der Klick auf das Symbol hat das offene Fenster gerade erst geschlossen.
+        if (DateTime.Now - _dimMenuClosed < TimeSpan.FromMilliseconds(300)) return;
+
+        var menu = new DimMenuWindow(this, _settings.LoadoutHotkeys);
+        menu.PageSelected += OpenDimPage;
+        menu.EditHotkeys += EditLoadoutHotkeys;
+        menu.HotkeyRemoved += hotkey =>
+        {
+            UnregisterHotkeys(); // vor dem Ändern der Liste
+            SaveLoadoutHotkeys(_settings.LoadoutHotkeys.Where(h => h != hotkey).ToList());
+            RegisterHotkeys();
+            menu.ShowHotkeys(_settings.LoadoutHotkeys);
+        };
+        menu.Closed += (_, _) => _dimMenuClosed = DateTime.Now;
+        menu.Show();
+    }
+
+    private DimWindow Dim => _dim ??= new DimWindow { KeepInFront = _settings.Angepinnt };
+
+    private async void OpenDimPage(string page)
+    {
+        try
+        {
+            await Dim.OpenAsync(page);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "DIM konnte nicht geöffnet werden: " + ex.Message;
+        }
+    }
+
+    /// <summary>DIM läuft unsichtbar mit, wenn Hotkeys oder Infos in der Leiste es brauchen.</summary>
+    private async void StartDimInBackground()
+    {
+        if (!_settings.DimAnzeigen || (_settings.LoadoutHotkeys.Count == 0 && !NeedsDimInfos)) return;
+        try
+        {
+            await Dim.StartHiddenAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "DIM konnte nicht gestartet werden: " + ex.Message;
+        }
+    }
+
+    private void EditLoadoutHotkeys()
+    {
+        UnregisterHotkeys(); // sonst löst das Drücken einer vergebenen Taste das Loadout aus
+        var window = new LoadoutWindow(Dim, _settings);
+        window.HotkeysChanged += SaveLoadoutHotkeys;
+        window.ShowDialog();
+        RegisterHotkeys();
+    }
+
+    private void SaveLoadoutHotkeys(List<LoadoutHotkey> hotkeys)
+    {
+        try
+        {
+            OverlaySettings.Update(s => s.LoadoutHotkeys = hotkeys);
+            _settings.LoadoutHotkeys = hotkeys;
+            StatusText.Text = $"Loadout-Hotkeys gespeichert: {hotkeys.Count}";
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        {
+            StatusText.Text = "Nicht gespeichert: " + ex.Message;
+        }
+    }
+
+    private void EquipLoadout(LoadoutHotkey hotkey)
+    {
+        if (_dim is not { Connected: true })
+        {
+            StatusText.Text = "DIM ist noch nicht bereit. Warte kurz oder melde dich im DIM-Fenster an.";
+            ShowNotice("DIM ist noch nicht bereit");
+            StartDimInBackground();
+            return;
+        }
+        _dim.Equip(hotkey.Loadout, hotkey.Charakter);
+        StatusText.Text = $"„{hotkey.Name}“ an DIM geschickt ({DateTime.Now:HH:mm:ss})";
+        ShowNotice($"„{hotkey.Name}“ an DIM geschickt");
+    }
+
+    /// <summary>Zeigt für einige Sekunden eine Meldung in der Leiste.</summary>
+    private void ShowNotice(string text)
+    {
+        _notice = text;
+        _noticeUntil = DateTime.Now.AddSeconds(6);
+    }
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    // ---------- Tastenkürzel ----------
+
+    private void RegisterHotkeys()
+    {
+        UnregisterHotkeys();
+        Register(HotkeyToggle, _settings.TasteStartStopp);
+        Register(HotkeyReset, _settings.TasteReset);
+        _clicksHotkeyWorks = Register(HotkeyClicks, _settings.TasteKlicks);
+        Register(HotkeyBar, _settings.TasteLeiste);
+
+        if (!_settings.DimAnzeigen) return;
+        _loadoutKeys = _settings.LoadoutHotkeys.Count;
+        for (var i = 0; i < _loadoutKeys; i++)
+            Register(HotkeyLoadouts + i, _settings.LoadoutHotkeys[i].Taste);
+    }
+
+    private bool Register(int id, string text)
+    {
+        if (text.Length == 0) return false;
+        try
+        {
+            var gesture = (KeyGesture)new KeyGestureConverter().ConvertFromInvariantString(text)!;
+            var key = (uint)KeyInterop.VirtualKeyFromKey(gesture.Key);
+            if (RegisterHotKey(new WindowInteropHelper(this).Handle, id, (uint)gesture.Modifiers | ModNoRepeat, key)) return true;
+            StatusText.Text = $"Taste {text} ist schon belegt.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+        {
+            StatusText.Text = $"Ungültige Taste: {text}";
+        }
+        return false;
+    }
+
+    private void UnregisterHotkeys()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        UnregisterHotKey(handle, HotkeyToggle);
+        UnregisterHotKey(handle, HotkeyReset);
+        UnregisterHotKey(handle, HotkeyClicks);
+        UnregisterHotKey(handle, HotkeyBar);
+        for (var i = 0; i < _loadoutKeys; i++) UnregisterHotKey(handle, HotkeyLoadouts + i);
+        _loadoutKeys = 0;
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg != WmHotkey) return IntPtr.Zero;
+        if (wParam == HotkeyToggle) ToggleTimer();
+        if (wParam == HotkeyReset) ResetTimer();
+        if (wParam == HotkeyClicks) ToggleClickThrough();
+        if (wParam == HotkeyBar) ToggleBar();
+        var loadout = (int)wParam - HotkeyLoadouts;
+        if (loadout >= 0 && loadout < _loadoutKeys) EquipLoadout(_settings.LoadoutHotkeys[loadout]);
+        handled = true;
+        return IntPtr.Zero;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint key);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowLong(IntPtr hWnd, int index);
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowLong(IntPtr hWnd, int index, int value);
+
+    // ---------- Maus und Menü ----------
+
+    private void ToggleClickThrough()
+    {
+        var enable = !_settings.KlicksDurchlassen;
+        try
+        {
+            OverlaySettings.Update(s => s.KlicksDurchlassen = enable);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        {
+            StatusText.Text = "Nicht gespeichert: " + ex.Message;
+        }
+        _settings.KlicksDurchlassen = enable;
+        ApplyClickThrough();
+    }
+
+    private void ApplyClickThrough()
+    {
+        // Ohne funktionierende Taste käme man nicht mehr an das Overlay heran.
+        var enable = _settings.KlicksDurchlassen && _clicksHotkeyWorks;
+        if (_settings.KlicksDurchlassen && !_clicksHotkeyWorks)
+            StatusText.Text = "Klicks durchlassen geht nur mit freier TasteKlicks.";
+
+        var handle = new WindowInteropHelper(this).Handle;
+        var style = GetWindowLong(handle, GwlExStyle);
+        SetWindowLong(handle, GwlExStyle, enable ? style | WsExTransparent : style & ~WsExTransparent);
+        NameText.Text = enable ? $"Architect · gesperrt ({_settings.TasteKlicks})" : "Architect";
+    }
+
+    private void TogglePin()
+    {
+        var pin = !_settings.Angepinnt;
+        try
+        {
+            OverlaySettings.Update(s => s.Angepinnt = pin);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        {
+            StatusText.Text = "Nicht gespeichert: " + ex.Message;
+        }
+        _settings.Angepinnt = pin;
+        ApplyPin();
+    }
+
+    /// <summary>Angepinnt bleibt das Overlay vor allen Fenstern, sonst können andere Programme es überdecken.</summary>
+    private void ApplyPin()
+    {
+        var pin = _settings.Angepinnt;
+        Topmost = pin;
+        if (_dim != null) _dim.KeepInFront = pin;
+        PinButton.IsChecked = pin;
+        PinButton.Content = pin ? "\uE840" : "\uE718"; // gefüllte : leere Stecknadel
+        PinButton.ToolTip = pin
+            ? "Angepinnt: bleibt immer im Vordergrund. Klick zum Lösen"
+            : "Anpinnen: immer im Vordergrund halten";
+    }
+
+    private void ToggleBar()
+    {
+        var show = !_settings.LeisteAnzeigen;
+        try
+        {
+            OverlaySettings.Update(s => s.LeisteAnzeigen = show);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        {
+            StatusText.Text = "Nicht gespeichert: " + ex.Message;
+        }
+        _settings.LeisteAnzeigen = show;
+        ApplyBar();
+    }
+
+    private void ApplyBar()
+    {
+        if (!_settings.LeisteAnzeigen)
+        {
+            _bar.Hide();
+            return;
+        }
+        _bar.Configure(_settings);
+        UpdateBar();
+        _bar.Show();
+    }
+
+    private void UpdateBar() =>
+        _bar.Update(TimerText.Text, TimerText.Foreground, _watcher is { IsIdle: false } ? ActivityText.Text : "", BarInfos());
+
+    private List<BarInfo> BarInfos()
+    {
+        var infos = new List<BarInfo>();
+        if (BarShows("Heute") && _stats != null)
+            infos.Add(new("\uE73E", $"Heute: {_stats.RaidsToday} Raids, {_stats.DungeonsToday} Dungeons"));
+        if (_settings.DimAnzeigen && _dim?.State is { } dim)
+        {
+            if (BarShows("Post") && dim.Postmaster != null) infos.Add(new("\uE715", $"Post {dim.Postmaster}/21"));
+            if (BarShows("Tresor") && dim.Vault != null) infos.Add(new("\uE7B8", $"Tresor {dim.Vault}"));
+            if (BarShows("Power") && dim.Power != null) infos.Add(new("\uE945", dim.Power));
+        }
+        if (BarShows("Reset")) infos.Add(new("\uE787", ResetText.Text));
+        if (BarShows("Uhr")) infos.Add(new("\uE823", DateTime.Now.ToString("HH:mm")));
+        if (BarShows("Loadout") && DateTime.Now < _noticeUntil) infos.Add(new("\uE724", _notice));
+        return infos;
+    }
+
+    private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        DragMove();
+        try
+        {
+            OverlaySettings.Update(s => { s.PositionLinks = Left; s.PositionOben = Top; });
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        {
+            StatusText.Text = "Position nicht gespeichert: " + ex.Message;
+        }
+    }
+
+    private void ToggleTimer_Click(object sender, RoutedEventArgs e) => ToggleTimer();
+
+    private void ResetTimer_Click(object sender, RoutedEventArgs e) => ResetTimer();
+
+    private void TogglePin_Click(object sender, RoutedEventArgs e) => TogglePin();
+
+    private void ToggleBar_Click(object sender, RoutedEventArgs e) => ToggleBar();
+
+    private void ToggleClickThrough_Click(object sender, RoutedEventArgs e) => ToggleClickThrough();
+
+    private async void RefreshTracker_Click(object sender, RoutedEventArgs e) => await RefreshAll();
+
+    private void OpenSettings_Click(object sender, RoutedEventArgs e) =>
+        Process.Start("notepad.exe", $"\"{OverlaySettings.FilePath}\"");
+
+    private async void ReloadSettings_Click(object sender, RoutedEventArgs e)
+    {
+        LoadSettings();
+        if (StatusText.Text.Length == 0) await RefreshAll();
+    }
+
+    private void Exit_Click(object sender, RoutedEventArgs e) => Close();
+}

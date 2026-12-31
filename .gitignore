@@ -1,0 +1,25 @@
+# Geheim und persönlich: nie hochladen
+api-key.txt
+*.key
+.env
+settings.json
+.architect-dim/
+
+# Fertige App und Paket: enthalten den API-Schlüssel
+App/
+Weitergabe/
+*.zip
+
+# Beim Bauen erzeugt
+bin/
+obj/
+
+# Entwicklungsumgebung, Protokolle, Reste
+.vs/
+.vscode/
+*.user
+*.log
+*.tmp
+*.bak
+*Sicherung*/
+Screenshots/

@@ -1,0 +1,107 @@
+<Window x:Class="Architect.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Architect – Menü" Style="{StaticResource PanelWindow}"
+        SizeToContent="WidthAndHeight" WindowStartupLocation="CenterScreen"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="350" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <DockPanel x:Name="Layout" Margin="12">
+        <UniformGrid DockPanel.Dock="Top" Rows="1" Margin="0,0,0,8">
+            <RadioButton x:Name="OverlayTab" Style="{StaticResource Tab}" Content="Overlay" Checked="Tab_Checked" />
+            <RadioButton x:Name="BarTab" Style="{StaticResource Tab}" Content="Ingame-Leiste" Checked="Tab_Checked" />
+        </UniformGrid>
+
+        <!-- Speichern und Abbrechen gelten für beide Reiter -->
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Style="{StaticResource Pill}" Content="Abbrechen" IsCancel="True" Margin="0,0,8,0" />
+            <Button Style="{StaticResource Pill}" Content="Speichern" IsDefault="True" Click="Save_Click" />
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <!-- Beide Reiter liegen übereinander, damit das Fenster beim Wechseln gleich groß bleibt -->
+        <Grid>
+        <StackPanel x:Name="OverlayPage">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Bungie-Name" FontSize="20" Margin="0,0,0,6" />
+                    <TextBox x:Name="NameBox" Style="{StaticResource Input}" Tag="Name#1234" />
+                    <TextBlock x:Name="ErrorText" Foreground="#FF8A8A" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Anzeigen" FontSize="20" Margin="0,0,0,4" />
+                    <CheckBox x:Name="ClockBox" Style="{StaticResource Toggle}" Content="Uhr" />
+                    <CheckBox x:Name="TimerBox" Style="{StaticResource Toggle}" Content="Timer" />
+                    <CheckBox x:Name="ActivityBox" Style="{StaticResource Toggle}" Content="Aktivität und Bestzeit" />
+                    <CheckBox x:Name="TrackerBox" Style="{StaticResource Toggle}" Content="Raid- und Dungeon-Zähler" />
+                    <CheckBox x:Name="ResetBox" Style="{StaticResource Toggle}" Content="Wochenreset" />
+                    <CheckBox x:Name="DimBox" Style="{StaticResource Toggle}" Content="DIM und Loadout-Hotkeys" />
+                    <CheckBox x:Name="ClicksBox" Style="{StaticResource Toggle}" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+
+        <StackPanel x:Name="BarPage">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Ingame-Leiste" FontSize="20" Margin="0,0,0,4" />
+                    <CheckBox x:Name="BarBox" Style="{StaticResource Toggle}" />
+                    <CheckBox x:Name="BarGameBox" Style="{StaticResource Toggle}" Content="Nur zeigen, wenn Destiny 2 vorne ist" />
+                    <UniformGrid Rows="1" Margin="0,4,0,0">
+                        <RadioButton x:Name="BarTop" Style="{StaticResource Tab}" GroupName="Edge" Content="Oben" />
+                        <RadioButton x:Name="BarBottom" Style="{StaticResource Tab}" GroupName="Edge" Content="Unten" />
+                    </UniformGrid>
+                    <UniformGrid x:Name="BarSides" Rows="1" Margin="0,4,0,0">
+                        <RadioButton Style="{StaticResource Tab}" GroupName="Side" Content="Links" />
+                        <RadioButton Style="{StaticResource Tab}" GroupName="Side" Content="Mitte" />
+                        <RadioButton Style="{StaticResource Tab}" GroupName="Side" Content="Rechts" />
+                    </UniformGrid>
+                    <DockPanel Margin="0,8,0,0" ToolTip="Positiv = nach rechts. Pfeiltasten oder Mausrad: 1 px, mit Umschalt 10 px">
+                        <TextBlock DockPanel.Dock="Right" Text="px" Opacity="0.6" VerticalAlignment="Center" Margin="5,0,2,0" />
+                        <TextBox x:Name="OffsetXBox" DockPanel.Dock="Right" Style="{StaticResource Input}" Width="76" Padding="8,3"
+                                 HorizontalContentAlignment="Right" TextChanged="Offset_Changed" PreviewKeyDown="Offset_KeyDown"
+                                 PreviewMouseWheel="Offset_Wheel" AutomationProperties.Name="Versatz X" />
+                        <TextBlock Text="Versatz X" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel Margin="0,4,0,0" ToolTip="Positiv = nach unten. Pfeiltasten oder Mausrad: 1 px, mit Umschalt 10 px">
+                        <TextBlock DockPanel.Dock="Right" Text="px" Opacity="0.6" VerticalAlignment="Center" Margin="5,0,2,0" />
+                        <TextBox x:Name="OffsetYBox" DockPanel.Dock="Right" Style="{StaticResource Input}" Width="76" Padding="8,3"
+                                 HorizontalContentAlignment="Right" TextChanged="Offset_Changed" PreviewKeyDown="Offset_KeyDown"
+                                 PreviewMouseWheel="Offset_Wheel" AutomationProperties.Name="Versatz Y" />
+                        <TextBlock Text="Versatz Y" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <TextBlock x:Name="OffsetErrorText" Foreground="#FF8A8A" FontSize="12" TextWrapping="Wrap" />
+                    <TextBlock Text="Zusätzliche Infos" Margin="0,8,0,4" />
+                    <!-- Tag = Name in settings.json -->
+                    <UniformGrid x:Name="BarInfos" Columns="3">
+                        <ToggleButton Style="{StaticResource Chip}" Content="Uhr" Tag="Uhr" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="Heute" Tag="Heute" ToolTip="Raids und Dungeons heute" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="Reset" Tag="Reset" ToolTip="Zeit bis zum Wochenreset" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="Poststelle" Tag="Post" ToolTip="Aus DIM: Gegenstände in der Poststelle" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="Tresor" Tag="Tresor" ToolTip="Aus DIM: Gegenstände im Tresor" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="Power" Tag="Power" ToolTip="Aus DIM: höchste mögliche Power" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="Loadout" Tag="Loadout" ToolTip="Kurze Meldung, wenn du einen Loadout-Hotkey drückst" />
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+        </Grid>
+        </ScrollViewer>
+        </DockPanel>
+
+        <Border Grid.Column="1" Style="{StaticResource SideBar}">
+            <StackPanel>
+                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="Schließen"
+                        AutomationProperties.Name="Schließen" Click="Close_Click" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
