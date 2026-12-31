@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -10,7 +9,6 @@ namespace Architect;
 /// <summary>Schmale Leiste am Bildrand für das Spiel. Mausklicks gehen immer hindurch.</summary>
 public partial class BarWindow : Window
 {
-    private const string GameProcess = "destiny2";
     private const int GwlExStyle = -20;
     private const int WsExTransparent = 0x20;
     private const int WsExToolWindow = 0x80; // nicht in Alt+Tab
@@ -114,16 +112,7 @@ public partial class BarWindow : Window
         if (window == _lastForeground) return _gameInFront;
         _lastForeground = window;
         GetWindowThreadProcessId(window, out var id);
-        try
-        {
-            using var process = Process.GetProcessById((int)id);
-            _gameInFront = process.ProcessName.Equals(GameProcess, StringComparison.OrdinalIgnoreCase);
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-        {
-            _gameInFront = false; // Programm wurde gerade beendet
-        }
-        return _gameInFront;
+        return _gameInFront = GameProcess.Owns(id);
     }
 
     [DllImport("user32.dll")]

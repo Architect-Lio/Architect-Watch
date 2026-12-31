@@ -192,6 +192,15 @@
         <StackPanel>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
+                    <TextBlock Text="Start mit Destiny 2" FontSize="20" Margin="0,0,0,4" />
+                    <CheckBox x:Name="GameStartBox" Style="{StaticResource Toggle}" Content="Architect mit Destiny 2 starten" />
+                    <CheckBox x:Name="GameCloseBox" Style="{StaticResource Toggle}" Content="Architect mit Destiny 2 wieder schließen" />
+                    <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="0,4,0,0"
+                               Text="Zum Starten läuft nach der Windows-Anmeldung ein kleiner Teil von Architect unsichtbar mit. Er schaut nur nach, ob Destiny 2 läuft. Schaltest du es aus, ist er auch weg." />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
                     <TextBlock Text="Updates" FontSize="20" Margin="0,0,0,4" />
                     <CheckBox x:Name="UpdatesBox" Style="{StaticResource Toggle}" Content="Nach Updates suchen"
                               ToolTip="Fragt auf GitHub nach der neuesten Version" />

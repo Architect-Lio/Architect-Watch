@@ -119,6 +119,8 @@ public partial class SettingsWindow : Window
                 VolumeSlider.Value = Math.Clamp(settings.Lautstaerke, 0, 100);
                 break;
             case TabStart:
+                GameStartBox.IsChecked = settings.StartMitSpiel;
+                GameCloseBox.IsChecked = settings.SchliessenMitSpiel;
                 UpdatesBox.IsChecked = settings.UpdatesSuchen;
                 break;
         }
@@ -174,6 +176,8 @@ public partial class SettingsWindow : Window
         settings.SoundStopp = StopSoundBox.Text.Trim();
         settings.Lautstaerke = (int)VolumeSlider.Value;
 
+        settings.StartMitSpiel = GameStartBox.IsChecked == true;
+        settings.SchliessenMitSpiel = GameCloseBox.IsChecked == true;
         settings.UpdatesSuchen = UpdatesBox.IsChecked == true;
     }
 

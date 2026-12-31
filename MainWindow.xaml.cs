@@ -38,6 +38,9 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _dimTimer = new() { Interval = TimeSpan.FromMinutes(5) };
     private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
     private DateTime _updateChecked;
+    private readonly DispatcherTimer _gameTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private bool _gameSeen;
+    private int _gameMissing;
     private Version? _latest;
     private TrackerStats? _stats;
     private string _notice = "";
@@ -59,6 +62,7 @@ public partial class MainWindow : Window
             if (NeedsDimInfos && _dim is { Connected: true }) await _dim.RefreshAsync();
         };
         _activityTimer.Tick += async (_, _) => await PollActivity();
+        _gameTimer.Tick += (_, _) => CloseWithGame();
         _updateTimer.Tick += (_, _) => CheckForUpdate();
         _dimTimer.Tick += async (_, _) => await BarSymbols.LoadAsync(_tracker, _apiKey); // falls es beim Start nicht ging
         SourceInitialized += (_, _) =>
@@ -88,6 +92,8 @@ public partial class MainWindow : Window
             _settings = OverlaySettings.Load();
             ApplyLook(_settings);
             FontFamily = new FontFamily(_settings.Schriftart);
+            if (!Autostart.Set(_settings.StartMitSpiel) && _settings.StartMitSpiel)
+                StatusText.Text = "Windows lässt den Start mit Destiny 2 nicht zu.";
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or FormatException or IOException)
         {
@@ -117,6 +123,7 @@ public partial class MainWindow : Window
         ApplyPin();
         UpdateClock();
         ApplyBar();
+        _gameTimer.IsEnabled = _settings.SchliessenMitSpiel;
         _updateTimer.IsEnabled = _settings.UpdatesSuchen;
         ShowUpdate();
         CheckForUpdate();
@@ -140,6 +147,17 @@ public partial class MainWindow : Window
         _bar.SetWarning(Look.Brush(settings.FarbeWarnung).Color, settings.PostWarnungPulsiert);
         (_timerRunning, _timerPaused) = (Look.Brush(settings.FarbeTimerAktiv), Look.Brush(settings.FarbeTimerPause));
         UpdateClock();
+    }
+
+    /// <summary>Schließt das Overlay, wenn Destiny 2 lief und zweimal hintereinander nicht mehr da ist.</summary>
+    private void CloseWithGame()
+    {
+        if (GameProcess.IsRunning())
+        {
+            _gameSeen = true;
+            _gameMissing = 0;
+        }
+        else if (_gameSeen && ++_gameMissing >= 2) Close();
     }
 
     // ---------- Neue Version ----------

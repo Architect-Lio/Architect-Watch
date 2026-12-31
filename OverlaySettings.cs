@@ -81,6 +81,10 @@ public class OverlaySettings
     public string BungieName { get; set; } = "";
     public int TrackerMinuten { get; set; } = 5;
 
+    // Startet Architect zusammen mit Destiny 2 und schließt es auf Wunsch auch wieder
+    public bool StartMitSpiel { get; set; } = false;
+    public bool SchliessenMitSpiel { get; set; } = false;
+
     // Fragt auf GitHub nach einer neuen Version. UpdateAusgeblendet = Version, die nicht mehr gemeldet wird
     public bool UpdatesSuchen { get; set; } = true;
     public string UpdateAusgeblendet { get; set; } = "";
