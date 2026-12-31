@@ -19,6 +19,8 @@
                     <TextBlock Text="Loadout-Hotkeys" FontSize="20" />
                     <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="0,2,0,8"
                                Text="Klick auf eine Taste und drück die neue, zum Beispiel F6 oder Strg+Alt+1. Mit ✕ entfernst du sie. Alles wird sofort gespeichert." />
+                    <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8"
+                               Text="Wechseln geht nur im Orbit oder in sozialen Bereichen wie dem Turm. In Aktivitäten lässt Bungie das nicht zu." />
                     <!-- Tag = Klasse in DIM -->
                     <UniformGrid x:Name="ClassTabs" Rows="1" Margin="0,0,0,8" IsEnabled="False">
                         <RadioButton Style="{StaticResource Tab}" Content="Titan" Tag="0" Checked="Class_Checked" />

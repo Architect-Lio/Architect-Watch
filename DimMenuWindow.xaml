@@ -32,7 +32,9 @@
 
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Loadout-Hotkeys" FontSize="16" Margin="4,0,0,4" />
+                    <TextBlock Text="Loadout-Hotkeys" FontSize="16" Margin="4,0,0,2" />
+                    <TextBlock Text="Loadouts wechseln geht nur im Orbit oder in sozialen Bereichen, nicht in Aktivitäten." TextWrapping="Wrap"
+                               FontSize="12" Opacity="0.7" Margin="4,0,4,6" />
                     <TextBlock x:Name="EmptyText" Text="Noch keine Tasten vergeben" FontSize="12" Opacity="0.6" Margin="4,0,0,4" />
                     <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="HotkeyList">
