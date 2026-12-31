@@ -6,9 +6,6 @@ using System.Windows.Media;
 
 namespace Architect;
 
-/// <summary>Eine Info in der Leiste: Symbol und kurzer Text.</summary>
-public record BarInfo(string Icon, string Text);
-
 /// <summary>Schmale Leiste am Bildrand für das Spiel. Mausklicks gehen immer hindurch.</summary>
 public partial class BarWindow : Window
 {
@@ -61,13 +58,11 @@ public partial class BarWindow : Window
         Place();
     }
 
-    public void Update(string timer, Brush timerBrush, string activity, List<BarInfo> infos)
+    public void Update(string timer, Brush timerBrush, List<BarInfo> infos)
     {
         if (!infos.SequenceEqual(_infos)) InfoList.ItemsSource = _infos = infos;
         TimerText.Text = timer;
         TimerText.Foreground = TimerIcon.Foreground = timerBrush;
-        ActivityText.Text = activity.Replace("\n", "  ·  ");
-        ActivityText.Visibility = activity.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         Opacity = !_onlyInGame || GameInFront() ? 1 : 0;
     }
 

@@ -1,7 +1,9 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Architect;
 
@@ -33,7 +35,11 @@ public partial class SettingsWindow : Window
         BarGameBox.IsChecked = settings.LeisteNurImSpiel;
         (settings.LeisteUnten ? BarBottom : BarTop).IsChecked = true;
         foreach (var side in Sides) side.IsChecked = (string)side.Content == settings.LeisteSeite;
-        foreach (var info in Infos) info.IsChecked = settings.LeisteInfos.Contains((string)info.Tag);
+        foreach (var info in Infos)
+        {
+            info.IsChecked = settings.LeisteInfos.Contains((string)info.Tag);
+            AddSymbols(info);
+        }
         Layout.MaxHeight = SystemParameters.WorkArea.Height - 50; // auf kleinen Bildschirmen scrollen
         foreach (var position in Sides.Append(BarTop).Append(BarBottom)) position.Checked += (_, _) => PreviewBar();
         Loaded += (_, _) => Activate();
@@ -46,6 +52,22 @@ public partial class SettingsWindow : Window
     {
         OverlayPage.Visibility = sender == OverlayTab ? Visibility.Visible : Visibility.Hidden;
         BarPage.Visibility = sender == BarTab ? Visibility.Visible : Visibility.Hidden;
+    }
+
+    /// <summary>Zeigt vor dem Namen dieselben Symbole wie in der Leiste, damit man sie zuordnen kann.</summary>
+    private void AddSymbols(ToggleButton info)
+    {
+        var name = (string)info.Content;
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var symbol in BarSymbols.For((string)info.Tag))
+            row.Children.Add(new ContentPresenter
+            {
+                Content = symbol, ContentTemplate = (DataTemplate)FindResource("BarSymbol"), Margin = new Thickness(0, 0, 4, 0),
+                LayoutTransform = new ScaleTransform(0.85, 0.85), // sonst passt "Heute" mit zwei Symbolen nicht
+            });
+        row.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
+        info.Content = row;
+        AutomationProperties.SetName(info, name);
     }
 
     /// <summary>Überträgt die Auswahl in die Einstellungen.</summary>

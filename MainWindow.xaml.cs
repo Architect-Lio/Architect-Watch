@@ -58,6 +58,7 @@ public partial class MainWindow : Window
         };
         _activityTimer.Tick += async (_, _) => await PollActivity();
         _updateTimer.Tick += (_, _) => CheckForUpdate();
+        _dimTimer.Tick += async (_, _) => await BarSymbols.LoadAsync(_tracker, _apiKey); // falls es beim Start nicht ging
         SourceInitialized += (_, _) =>
             HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)!.AddHook(WndProc);
         Loaded += async (_, _) =>
@@ -68,6 +69,7 @@ public partial class MainWindow : Window
             _clock.Start();
             _dimTimer.Start();
             StartDimInBackground();
+            _ = BarSymbols.LoadAsync(_tracker, _apiKey);
             if (StatusText.Text.Length > 0) return; // Fehlermeldung nicht überschreiben
             await RefreshAll();
         };
@@ -566,22 +568,29 @@ public partial class MainWindow : Window
     }
 
     private void UpdateBar() =>
-        _bar.Update(TimerText.Text, TimerText.Foreground, _watcher is { IsIdle: false } ? ActivityText.Text : "", BarInfos());
+        _bar.Update(TimerText.Text, TimerText.Foreground, BarInfos());
 
     private List<BarInfo> BarInfos()
     {
-        var infos = new List<BarInfo>();
+        var infos = _watcher?.BarInfos(DateTimeOffset.Now) ?? [];
         if (BarShows("Heute") && _stats != null)
-            infos.Add(new("\uE73E", $"Heute: {_stats.RaidsToday} Raids, {_stats.DungeonsToday} Dungeons"));
+        {
+            infos.Add(BarSymbols.Raid(_stats.RaidsToday.ToString()));
+            infos.Add(BarSymbols.Dungeon(_stats.DungeonsToday.ToString()));
+        }
         if (_settings.DimAnzeigen && _dim?.State is { } dim)
         {
-            if (BarShows("Post") && dim.Postmaster != null) infos.Add(new("\uE715", $"Post {dim.Postmaster}/21"));
-            if (BarShows("Tresor") && dim.Vault != null) infos.Add(new("\uE7B8", $"Tresor {dim.Vault}"));
-            if (BarShows("Power") && dim.Power != null) infos.Add(new("\uE945", dim.Power));
+            if (BarShows("Post") && dim.Postmaster != null) infos.Add(new(BarSymbols.Post, $"{dim.Postmaster}/21"));
+            if (BarShows("Tresor") && dim.Vault != null) infos.Add(new(BarSymbols.Vault, dim.Vault.ToString()!));
+            if (BarShows("Power") && dim.Power != null) infos.Add(new(BarSymbols.Power, dim.Power));
         }
-        if (BarShows("Reset")) infos.Add(new("\uE787", ResetText.Text));
-        if (BarShows("Uhr")) infos.Add(new("\uE823", DateTime.Now.ToString("HH:mm")));
-        if (BarShows("Loadout") && DateTime.Now < _noticeUntil) infos.Add(new("\uE724", _notice));
+        if (BarShows("Reset"))
+        {
+            var left = BungieTracker.WeekStart(DateTimeOffset.Now).AddDays(7) - DateTimeOffset.Now;
+            infos.Add(new(BarSymbols.Reset, $"{left.Days}T {left.Hours}h {left.Minutes}m"));
+        }
+        if (BarShows("Uhr")) infos.Add(new(BarSymbols.Clock, DateTime.Now.ToString("HH:mm")));
+        if (BarShows("Loadout") && DateTime.Now < _noticeUntil) infos.Add(new(BarSymbols.Notice, _notice));
         return infos;
     }
 

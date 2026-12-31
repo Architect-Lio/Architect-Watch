@@ -11,7 +11,6 @@
             <TextBlock x:Name="TimerIcon" Text="&#xE916;" FontFamily="{StaticResource IconFont}" FontSize="13"
                        VerticalAlignment="Center" Margin="0,0,7,0" />
             <TextBlock x:Name="TimerText" VerticalAlignment="Center" />
-            <TextBlock x:Name="ActivityText" VerticalAlignment="Center" Margin="18,0,0,0" />
             <ItemsControl x:Name="InfoList" Focusable="False">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -21,8 +20,7 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Orientation="Horizontal" Margin="18,0,0,0">
-                            <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="13" Opacity="0.7"
-                                       VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource BarSymbol}" Margin="0,0,6,0" />
                             <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
                         </StackPanel>
                     </DataTemplate>

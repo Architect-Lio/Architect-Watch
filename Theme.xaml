@@ -191,6 +191,22 @@
         </Setter>
     </Style>
 
+    <!-- Symbol einer Info der Ingame-Leiste (BarInfo), in Schriftfarbe -->
+    <DataTemplate x:Key="BarSymbol">
+        <Grid VerticalAlignment="Center">
+            <Rectangle x:Name="Picture" Width="22" Height="22" Margin="0,-2" Fill="{DynamicResource TextBrush}"
+                       OpacityMask="{Binding Picture}" />
+            <TextBlock x:Name="Glyph" Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="14"
+                       Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" Visibility="Collapsed" />
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Picture}" Value="{x:Null}">
+                <Setter TargetName="Picture" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Glyph" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
     <!-- Pfeil zum Aufklappen -->
     <Style x:Key="Expander" TargetType="ToggleButton">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />

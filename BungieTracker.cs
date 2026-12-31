@@ -17,8 +17,8 @@ public class BungieTracker(HttpClient http)
 {
     private const string Root = "https://www.bungie.net/Platform/Destiny2/";
     private const string ReportRoot = "https://stats.bungie.net/Platform/Destiny2/Stats/PostGameCarnageReport/";
-    private const int RaidMode = 4;
-    private const int DungeonMode = 82;
+    public const int RaidMode = 4;
+    public const int DungeonMode = 82;
     private const int PageSize = 100;
     private const int MaxReports = 30; // so viele schnellste Runs werden für die Bestzeit höchstens geprüft
 
@@ -121,6 +121,16 @@ public class BungieTracker(HttpClient http)
         var definition = await Send(HttpMethod.Get, $"Manifest/DestinyActivityDefinition/{hash}/?lc=de", apiKey);
         return _activityNames[hash] =
             definition.GetProperty("displayProperties").GetProperty("name").GetString() ?? "Unbekannt";
+    }
+
+    /// <summary>Das Originalsymbol für Raid oder Dungeon als PNG.</summary>
+    public async Task<byte[]> GetModeIconAsync(int mode, string apiKey)
+    {
+        var hash = mode == RaidMode ? 2043403989 : 608898761; // Einträge in DestinyActivityModeDefinition
+        var definition = await Send(HttpMethod.Get, $"Manifest/DestinyActivityModeDefinition/{hash}/", apiKey);
+        var path = definition.GetProperty("displayProperties").GetProperty("icon").GetString() ?? "";
+        if (!path.StartsWith("/common/")) throw new FormatException("Unerwartete Bildadresse.");
+        return await http.GetByteArrayAsync("https://www.bungie.net" + path);
     }
 
     // ---------- Spieler und Historie ----------
