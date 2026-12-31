@@ -1,0 +1,62 @@
+name: Download bauen
+
+# Baut Architect.zip und stellt es unter "Releases" bereit.
+# Der Bungie-API-Schlüssel kommt aus dem Repo-Secret BUNGIE_API_KEY und wird in die App eingebettet.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, zum Beispiel 1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version prüfen
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "Die Version muss so aussehen: 1.0.0" }
+
+      - name: API-Schlüssel bereitlegen
+        env:
+          BUNGIE_API_KEY: ${{ secrets.BUNGIE_API_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:BUNGIE_API_KEY)) {
+            throw "Das Secret BUNGIE_API_KEY fehlt (Settings > Secrets and variables > Actions)."
+          }
+          Set-Content api-key.txt $env:BUNGIE_API_KEY.Trim() -NoNewline
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Bauen
+        run: >
+          dotnet publish Architect.csproj -c Release -r win-x64 --self-contained true
+          -p:DebugType=none -p:Version=${{ env.VERSION }} -o Weitergabe/Architect --nologo
+
+      - name: ZIP packen und prüfen
+        run: |
+          if (-not (Test-Path Weitergabe/Architect/Architect.exe)) { throw "Architect.exe fehlt." }
+          $privat = Get-ChildItem Weitergabe/Architect -Recurse -Include settings.json, api-key.txt
+          if ($privat) { throw "Private Dateien im Paket: $($privat.Name -join ', ')" }
+          Compress-Archive Weitergabe/Architect Weitergabe/Architect.zip
+
+      - name: Release anlegen
+        run: >
+          gh release create "v$env:VERSION" Weitergabe/Architect.zip
+          --target $env:GITHUB_SHA --title "Architect $env:VERSION"
+          --notes "Architect.zip herunterladen, entpacken und Architect.exe starten. Ein API-Schlüssel ist nicht nötig."

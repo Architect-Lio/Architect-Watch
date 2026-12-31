@@ -8,11 +8,20 @@ Ein Overlay für Destiny 2 unter Windows. Das Programm selbst heißt „Architec
 
 Die Spieldaten kommen aus der offiziellen Bungie-API und aus DIM.
 
-## Voraussetzungen
+## Herunterladen und starten
+
+1. [Architect.zip herunterladen](https://github.com/Architect-Lio/Architect-Watch/releases/latest/download/Architect.zip) und entpacken.
+2. Im entpackten Ordner `Architect.exe` starten.
+3. Oben im Overlay auf das Zahnrad klicken und den eigenen Bungie-Namen im Format `Name#1234` eintragen.
+
+Ein API-Schlüssel und .NET sind dafür nicht nötig. Windows kann beim ersten Start warnen, weil die App nicht signiert ist. Dann auf „Weitere Informationen“ und „Trotzdem ausführen“ klicken.
+
+Für das DIM-Fenster braucht es die Microsoft Edge WebView2 Runtime, die bei Windows 11 schon dabei ist.
+
+## Selbst bauen: Voraussetzungen
 
 - Windows
 - [.NET 11 SDK](https://dotnet.microsoft.com/download) zum Bauen
-- Microsoft Edge WebView2 Runtime für das DIM-Fenster (bei Windows 11 schon dabei)
 - ein eigener Bungie-API-Schlüssel für Zähler und Aktivität
 
 ## API-Schlüssel eintragen
@@ -20,7 +29,7 @@ Die Spieldaten kommen aus der offiziellen Bungie-API und aus DIM.
 1. Auf <https://www.bungie.net/en/Application> eine Anwendung anlegen und den API-Schlüssel kopieren.
 2. Neben `Architect.csproj` eine Datei `api-key.txt` anlegen, die nur den Schlüssel enthält.
 
-Der Schlüssel wird beim Bauen in die App eingebettet. Wer die fertige App bekommt, kann ihn auslesen. `api-key.txt` und die fertige App gehören deshalb nicht ins Repo. Ohne Schlüssel lässt sich die App bauen, aber Zähler und Aktivität funktionieren nicht.
+Der Schlüssel wird beim Bauen in die App eingebettet. Wer die fertige App bekommt, kann ihn auslesen. `api-key.txt` gehört nie ins Repo. Ohne Schlüssel lässt sich die App bauen, aber Zähler und Aktivität funktionieren nicht.
 
 ## Bauen und starten
 
@@ -34,6 +43,10 @@ Danach in den Einstellungen (Zahnrad) den Bungie-Namen im Format `Name#1234` ein
 ## Paket zum Weitergeben
 
 `Weitergeben.cmd` baut `Weitergabe\Architect.zip`. Darin ist .NET schon enthalten, deine Einstellungen nicht. Das Skript braucht `api-key.txt`, und der Schlüssel steckt danach im Paket.
+
+## Neue Version veröffentlichen
+
+Unter „Actions“ den Workflow „Download bauen“ mit einer neuen Versionsnummer starten. Er baut das ZIP und stellt es unter „Releases“ bereit. Der Schlüssel kommt aus dem Repo-Secret `BUNGIE_API_KEY`.
 
 ## Lizenzen
 
