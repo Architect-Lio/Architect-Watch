@@ -78,6 +78,7 @@ public partial class SettingsWindow : Window
                 ClockBox.IsChecked = settings.UhrAnzeigen;
                 TimerBox.IsChecked = settings.TimerAnzeigen;
                 ActivityBox.IsChecked = settings.AktivitaetAnzeigen;
+                FireteamBox.IsChecked = settings.MitspielerAnzeigen;
                 TrackerBox.IsChecked = settings.TrackerAnzeigen;
                 ResetBox.IsChecked = settings.ResetAnzeigen;
                 DimBox.IsChecked = settings.DimAnzeigen;
@@ -137,6 +138,7 @@ public partial class SettingsWindow : Window
         settings.UhrAnzeigen = ClockBox.IsChecked == true;
         settings.TimerAnzeigen = TimerBox.IsChecked == true;
         settings.AktivitaetAnzeigen = ActivityBox.IsChecked == true;
+        settings.MitspielerAnzeigen = FireteamBox.IsChecked == true;
         settings.TrackerAnzeigen = TrackerBox.IsChecked == true;
         settings.ResetAnzeigen = ResetBox.IsChecked == true;
         settings.DimAnzeigen = DimBox.IsChecked == true;

@@ -12,6 +12,13 @@ public record CurrentActivity(uint Hash, int Mode, string Name, DateTimeOffset S
 /// <summary>Ergebnis eines beendeten Runs. FromBeginning ist false, wenn an einem Checkpoint gestartet wurde.</summary>
 public record RunResult(bool Completed, TimeSpan Duration, bool FromBeginning);
 
+/// <summary>Fehlermeldung von Bungie.</summary>
+public class BungieException(int code, string message) : HttpRequestException(message)
+{
+    /// <summary>Der Spieler zeigt seine Daten nicht öffentlich.</summary>
+    public bool IsPrivate => code == 1665; // DestinyPrivacyRestriction
+}
+
 /// <summary>Liest Raid- und Dungeon-Daten über die offizielle Bungie-API.</summary>
 public class BungieTracker(HttpClient http)
 {
@@ -24,6 +31,7 @@ public class BungieTracker(HttpClient http)
 
     private readonly Dictionary<string, (int Type, string Id)> _players = [];
     private readonly Dictionary<uint, string> _activityNames = [];
+    private ActivityVariants? _variants;
 
     // ---------- Zähler ----------
 
@@ -58,14 +66,14 @@ public class BungieTracker(HttpClient http)
 
     // ---------- Aktuelle Aktivität und Bestzeit ----------
 
-    /// <summary>Null, wenn der Spieler gerade in keinem Raid oder Dungeon ist.</summary>
-    public async Task<CurrentActivity?> GetCurrentAsync(string bungieName, string apiKey)
+    /// <summary>Activity ist null, wenn der Spieler gerade in keinem Raid oder Dungeon ist. Party ist der Einsatztrupp.</summary>
+    public async Task<(CurrentActivity? Activity, List<PartyMember> Party)> GetCurrentAsync(string bungieName, string apiKey)
     {
         var (type, id) = await FindPlayer(bungieName, apiKey);
-        var profile = await Send(HttpMethod.Get, $"{type}/Profile/{id}/?components=204", apiKey);
+        var profile = await Send(HttpMethod.Get, $"{type}/Profile/{id}/?components=204,1000", apiKey);
         if (!profile.TryGetProperty("characterActivities", out var component) ||
             !component.TryGetProperty("data", out var characters))
-            return null;
+            return (null, []);
 
         foreach (var character in characters.EnumerateObject())
         {
@@ -79,9 +87,19 @@ public class BungieTracker(HttpClient http)
             if (mode == 0) continue;
 
             var started = character.Value.GetProperty("dateActivityStarted").GetDateTimeOffset();
-            return new CurrentActivity(hash, mode, await ActivityName(hash, apiKey), started);
+            return (new CurrentActivity(hash, mode, await ActivityName(hash, apiKey), started), Party(profile));
         }
-        return null;
+        return (null, []);
+    }
+
+    private static List<PartyMember> Party(JsonElement profile)
+    {
+        if (!profile.TryGetProperty("profileTransitoryData", out var component) ||
+            !component.TryGetProperty("data", out var data) || !data.TryGetProperty("partyMembers", out var members))
+            return []; // offline oder nicht öffentlich
+        return members.EnumerateArray().Select(member => new PartyMember(
+            member.GetProperty("membershipId").GetString()!,
+            member.TryGetProperty("displayName", out var name) ? name.GetString() ?? "?" : "?")).ToList();
     }
 
     /// <summary>Schnellster geschaffter Run ab dem ersten Encounter. Checkpoint-Runs zählen nicht.</summary>
@@ -121,6 +139,39 @@ public class BungieTracker(HttpClient http)
         var definition = await Send(HttpMethod.Get, $"Manifest/DestinyActivityDefinition/{hash}/?lc=de", apiKey);
         return _activityNames[hash] =
             definition.GetProperty("displayProperties").GetProperty("name").GetString() ?? "Unbekannt";
+    }
+
+    // ---------- Abschlüsse der Mitspieler ----------
+
+    /// <summary>Alle Schwierigkeitsgrade derselben Aktivität und ihr gemeinsamer Name.</summary>
+    public async Task<(string Name, HashSet<uint> Hashes)> GetVariantsAsync(uint hash, string apiKey)
+    {
+        _variants ??= await ActivityVariants.LoadAsync(async path => path.StartsWith("/common/")
+            ? await http.GetByteArrayAsync("https://www.bungie.net" + path) : throw new FormatException("Unerwartete Adresse."),
+            await Send(HttpMethod.Get, "https://www.bungie.net/Platform/Destiny2/Manifest/", apiKey));
+        return _variants.Of(hash);
+    }
+
+    /// <summary>Wie oft der Spieler eine dieser Aktivitäten geschafft hat, auch mit inzwischen gelöschten Charakteren.</summary>
+    public async Task<int> GetClearsAsync(string playerId, HashSet<uint> hashes, string apiKey)
+    {
+        var linked = await Send(HttpMethod.Get, $"-1/Profile/{playerId}/LinkedProfiles/", apiKey);
+        var type = linked.GetProperty("profiles").EnumerateArray()
+            .Where(p => p.GetProperty("membershipId").GetString() == playerId)
+            .Select(p => (int?)p.GetProperty("membershipType").GetInt32()).FirstOrDefault()
+            ?? throw new InvalidOperationException("Spieler nicht gefunden.");
+
+        var account = await Send(HttpMethod.Get, $"{type}/Account/{playerId}/Stats/?groups=General", apiKey);
+        var clears = 0;
+        foreach (var character in account.GetProperty("characters").EnumerateArray())
+        {
+            var id = character.GetProperty("characterId").GetString();
+            var stats = await Send(HttpMethod.Get, $"{type}/Account/{playerId}/Character/{id}/Stats/AggregateActivityStats/", apiKey);
+            if (!stats.TryGetProperty("activities", out var activities)) continue; // Charakter ohne Aktivitäten
+            clears += activities.EnumerateArray().Where(a => hashes.Contains(a.GetProperty("activityHash").GetUInt32()))
+                .Sum(a => (int)Value(a, "activityCompletions"));
+        }
+        return clears;
     }
 
     /// <summary>Das Originalsymbol für Raid oder Dungeon als PNG.</summary>
@@ -227,7 +278,7 @@ public class BungieTracker(HttpClient http)
             throw new HttpRequestException($"Bungie antwortet mit HTTP {(int)response.StatusCode}.");
         }
         if (json.GetProperty("ErrorCode").GetInt32() != 1)
-            throw new HttpRequestException(json.GetProperty("Message").GetString());
+            throw new BungieException(json.GetProperty("ErrorCode").GetInt32(), json.GetProperty("Message").GetString() ?? "Bungie meldet einen Fehler.");
         return json.GetProperty("Response");
     }
 }

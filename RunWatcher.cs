@@ -13,10 +13,14 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
     private bool _bestLoaded;
     private (CurrentActivity Activity, RunResult Run)? _done;
 
+    /// <summary>Kommt bei jeder Abfrage, noch bevor die Bestzeit geladen ist.</summary>
+    public event Action<CurrentActivity?, List<PartyMember>>? Seen;
+
     /// <summary>Fragt Bungie einmal ab. Gibt true zurück, wenn gerade ein Run abgeschlossen wurde.</summary>
     public async Task<bool> PollAsync(DateTimeOffset now)
     {
-        var activity = await tracker.GetCurrentAsync(bungieName, apiKey);
+        var (activity, party) = await tracker.GetCurrentAsync(bungieName, apiKey);
+        Seen?.Invoke(activity, party);
 
         if (activity != null)
         {

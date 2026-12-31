@@ -27,7 +27,10 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _trackerTimer = new();
     private readonly DispatcherTimer _activityTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     private readonly MediaPlayer _player = new();
-    private readonly BungieTracker _tracker = new(new HttpClient { Timeout = TimeSpan.FromSeconds(20) });
+    private readonly BungieTracker _tracker = new(new HttpClient(new HttpClientHandler
+    {
+        AutomaticDecompression = System.Net.DecompressionMethods.All,
+    }) { Timeout = TimeSpan.FromSeconds(20) });
     private readonly string _apiKey = ReadApiKey();
     private OverlaySettings _settings = new();
     private readonly BarWindow _bar;
@@ -35,6 +38,7 @@ public partial class MainWindow : Window
     private DateTime _dimMenuClosed;
     private int _loadoutKeys;
     private RunWatcher? _watcher;
+    private readonly Fireteam _fireteam;
     private readonly DispatcherTimer _dimTimer = new() { Interval = TimeSpan.FromMinutes(5) };
     private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
     private DateTime _updateChecked;
@@ -58,6 +62,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         if (updateFailed) _updateError = "Das Update hat nicht geklappt. Die bisherige Version läuft weiter.";
         _bar = new BarWindow(); // erst hier, sonst gilt die Leiste als Hauptfenster
+        _fireteam = new Fireteam(_tracker, _apiKey);
+        _fireteam.Changed += ShowFireteam;
         _clock.Tick += (_, _) => UpdateClock();
         _trackerTimer.Tick += async (_, _) => await RefreshTracker();
         _dimTimer.Tick += async (_, _) =>
@@ -108,7 +114,8 @@ public partial class MainWindow : Window
         TimerText.Visibility = Visible(_settings.TimerAnzeigen);
         TimerButtons.Visibility = Visible(_settings.TimerAnzeigen);
         ClockCard.Visibility = Visible(_settings.UhrAnzeigen || _settings.TimerAnzeigen);
-        ActivityCard.Visibility = Visible(_settings.AktivitaetAnzeigen);
+        ActivityText.Visibility = Visible(_settings.AktivitaetAnzeigen);
+        ShowFireteam();
         TrackerRows.Visibility = Visible(_settings.TrackerAnzeigen);
         ResetRow.Visibility = Visible(_settings.ResetAnzeigen);
         TrackerCard.Visibility = Visible(_settings.TrackerAnzeigen || _settings.ResetAnzeigen);
@@ -118,9 +125,14 @@ public partial class MainWindow : Window
         _trackerTimer.Interval = TimeSpan.FromMinutes(Math.Clamp(_settings.TrackerMinuten, 2, 1440));
         _trackerTimer.IsEnabled = NeedsTracker;
         _stats = null;
-        _watcher = _settings.AktivitaetAnzeigen && _settings.BungieName.Length > 0 && _apiKey.Length > 0
+        _watcher = (_settings.AktivitaetAnzeigen || _settings.MitspielerAnzeigen) && _settings.BungieName.Length > 0 && _apiKey.Length > 0
             ? new RunWatcher(_tracker, _settings.BungieName, _apiKey)
             : null;
+        if (_watcher != null)
+            _watcher.Seen += (activity, party) =>
+            {
+                if (_settings.MitspielerAnzeigen) _ = _fireteam.UpdateAsync(activity, party);
+            };
         _activityTimer.IsEnabled = _watcher != null;
         RegisterHotkeys();
         ApplyClickThrough();
@@ -317,7 +329,7 @@ public partial class MainWindow : Window
     {
         if (_settings.BungieName.Length == 0)
         {
-            if (_settings.TrackerAnzeigen || _settings.AktivitaetAnzeigen)
+            if (_settings.TrackerAnzeigen || _settings.AktivitaetAnzeigen || _settings.MitspielerAnzeigen)
                 StatusText.Text = "Trag in den Einstellungen deinen Bungie-Namen ein.";
             return;
         }
@@ -342,7 +354,18 @@ public partial class MainWindow : Window
         {
             _polling = false;
         }
-        if (finished) await RefreshTracker();
+        if (!finished) return;
+        _fireteam.Forget();
+        await RefreshTracker();
+    }
+
+    private void ShowFireteam()
+    {
+        var show = _settings.MitspielerAnzeigen && _fireteam.Rows.Count > 0;
+        FireteamList.ItemsSource = _fireteam.Rows;
+        FireteamPanel.Visibility = Visible(show);
+        FireteamTitle.Margin = new Thickness(0, _settings.AktivitaetAnzeigen ? 6 : 0, 0, 2);
+        ActivityCard.Visibility = Visible(show || _settings.AktivitaetAnzeigen);
     }
 
     private async Task RefreshTracker()
@@ -680,7 +703,7 @@ public partial class MainWindow : Window
 
     private List<BarInfo> BarInfos()
     {
-        var infos = _watcher?.BarInfos(DateTimeOffset.Now) ?? [];
+        var infos = _settings.AktivitaetAnzeigen && _watcher != null ? _watcher.BarInfos(DateTimeOffset.Now) : [];
         if (BarShows("Heute") && _stats != null)
         {
             infos.Add(BarSymbols.Raid(_stats.RaidsToday.ToString()));

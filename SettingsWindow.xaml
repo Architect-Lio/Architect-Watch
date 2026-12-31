@@ -51,6 +51,8 @@
                     <CheckBox x:Name="ClockBox" Style="{StaticResource Toggle}" Content="Uhr" />
                     <CheckBox x:Name="TimerBox" Style="{StaticResource Toggle}" Content="Timer" />
                     <CheckBox x:Name="ActivityBox" Style="{StaticResource Toggle}" Content="Aktivität und Bestzeit" />
+                    <CheckBox x:Name="FireteamBox" Style="{StaticResource Toggle}" Content="Mitspieler: so oft schon geschafft"
+                              ToolTip="Zeigt im laufenden Raid oder Dungeon, wie oft jeder im Einsatztrupp ihn geschafft hat, alle Schwierigkeitsgrade zusammen" />
                     <CheckBox x:Name="TrackerBox" Style="{StaticResource Toggle}" Content="Raid- und Dungeon-Zähler" />
                     <CheckBox x:Name="ResetBox" Style="{StaticResource Toggle}" Content="Wochenreset" />
                     <CheckBox x:Name="DimBox" Style="{StaticResource Toggle}" Content="DIM und Loadout-Hotkeys" />

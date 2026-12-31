@@ -26,6 +26,7 @@ public class OverlaySettings
     public bool TimerAnzeigen { get; set; } = true;
     public bool TrackerAnzeigen { get; set; } = true;
     public bool AktivitaetAnzeigen { get; set; } = true;
+    public bool MitspielerAnzeigen { get; set; } = true; // Abschlüsse des Einsatztrupps im laufenden Raid oder Dungeon
     public bool ResetAnzeigen { get; set; } = true;
     public bool DimAnzeigen { get; set; } = true;
 

@@ -41,7 +41,22 @@
                 </Border>
 
                 <Border x:Name="ActivityCard" Style="{StaticResource Card}">
-                    <TextBlock x:Name="ActivityText" TextWrapping="Wrap" />
+                    <StackPanel>
+                        <TextBlock x:Name="ActivityText" TextWrapping="Wrap" />
+                        <StackPanel x:Name="FireteamPanel" Visibility="Collapsed">
+                            <TextBlock x:Name="FireteamTitle" Text="So oft schon geschafft" FontSize="11" Opacity="0.6" Margin="0,6,0,2" />
+                            <ItemsControl x:Name="FireteamList" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,1">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Clears}" Margin="8,0,0,0" />
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
                 </Border>
 
                 <Border x:Name="TrackerCard" Style="{StaticResource Card}">

@@ -3,8 +3,11 @@
 Ein Overlay für Destiny 2 unter Windows. Das Programm selbst heißt „Architect“.
 
 - **Overlay:** Uhr, Timer, aktuelle Aktivität mit Bestzeit, Zähler für Raids und Dungeons (heute und diese Woche) und die Zeit bis zum Wochenreset. Mit der Stecknadel bleibt es immer im Vordergrund.
-- **Ingame-Leiste:** schmale Leiste am Bildschirmrand mit Timer, Aktivität und weiteren Infos, als Symbole mit Werten. Was sie bedeuten, steht in den Einstellungen. Mausklicks gehen hindurch. Die Symbole für Raid und Dungeon gehören Bungie, die App lädt sie beim ersten Start von bungie.net.
+- **Mitspieler:** Im laufenden Raid oder Dungeon steht dort, wie oft jeder im Einsatztrupp ihn schon geschafft hat, alle Schwierigkeitsgrade zusammen. Wer seine Daten bei Bungie verbirgt, erscheint als „privat“. Namen werden nicht gespeichert.
+- **Ingame-Leiste:** schmale Leiste am Bildschirmrand mit Timer, Aktivität und weiteren Infos, als Symbole mit Werten. Was sie bedeuten, steht in den Einstellungen. Mausklicks gehen hindurch. Wird die Poststelle voll, färbt sich ihr Symbol und pulsiert (braucht DIM). Die Symbole für Raid und Dungeon gehören Bungie, die App lädt sie beim ersten Start von bungie.net.
 - **DIM:** Destiny Item Manager in einem eigenen Fenster und Hotkeys zum Ausrüsten von Loadouts. Das Wechseln geht nur im Orbit oder in sozialen Bereichen wie dem Turm, in Aktivitäten lässt Bungie es nicht zu.
+
+Jede Funktion lässt sich in den Einstellungen (Zahnrad) abschalten. Dort stellst du auch Farben, Tasten und Sounds ein.
 
 Die Spieldaten kommen aus der offiziellen Bungie-API und aus DIM.
 
@@ -18,11 +21,15 @@ Ein API-Schlüssel und .NET sind dafür nicht nötig. Windows kann beim ersten S
 
 Für das DIM-Fenster braucht es die Microsoft Edge WebView2 Runtime, die bei Windows 11 schon dabei ist.
 
+## Start mit Destiny 2
+
+In den Einstellungen unter „Start & Updates“ kannst du Architect zusammen mit Destiny 2 starten und auch wieder schließen lassen. Zum Starten läuft nach der Windows-Anmeldung ein kleiner Teil von Architect unsichtbar mit. Er schaut nur in der Prozessliste nach, ob das Spiel läuft. Schalte die Funktion aus, bevor du den Ordner löschst, dann verschwindet auch der Autostart-Eintrag.
+
 ## Aktualisieren
 
-Die App fragt beim Start und danach alle sechs Stunden auf GitHub nach einer neuen Version und zeigt dann einen Hinweis im Overlay. Sie lädt nichts selbst herunter. Abschalten lässt sich das in den Einstellungen mit „Nach Updates suchen“.
+Die App fragt beim Start und danach alle sechs Stunden auf GitHub nach einer neuen Version und zeigt dann einen Hinweis im Overlay. Ab Version 1.2.0 genügt ein Klick auf „Jetzt aktualisieren“: Architect lädt die neue Version von diesem Repo, prüft sie anhand der Prüfsumme und startet neu. Ohne Klick wird nichts geladen. Die Einstellungen bleiben erhalten, und bei einem Fehler läuft die bisherige Version weiter. Beides lässt sich in den Einstellungen abschalten.
 
-So bleiben deine Einstellungen erhalten:
+Von Hand geht es so:
 
 1. Architect schließen.
 2. Das neue `Architect.zip` entpacken.
