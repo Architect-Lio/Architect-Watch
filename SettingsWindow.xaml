@@ -204,6 +204,10 @@
                     <TextBlock Text="Updates" FontSize="20" Margin="0,0,0,4" />
                     <CheckBox x:Name="UpdatesBox" Style="{StaticResource Toggle}" Content="Nach Updates suchen"
                               ToolTip="Fragt auf GitHub nach der neuesten Version" />
+                    <CheckBox x:Name="ClickUpdateBox" Style="{StaticResource Toggle}" Content="Update per Klick in der App"
+                              ToolTip="Aus: Der Hinweis öffnet die Download-Seite im Browser" />
+                    <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="0,4,0,4"
+                               Text="Ohne deinen Klick wird nichts geladen oder ersetzt. Deine Einstellungen bleiben erhalten." />
                     <TextBlock x:Name="VersionText" FontSize="11" Opacity="0.6" />
                 </StackPanel>
             </Border>

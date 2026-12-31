@@ -41,7 +41,9 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _gameTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private bool _gameSeen;
     private int _gameMissing;
-    private Version? _latest;
+    private Release? _latest;
+    private CancellationTokenSource? _updateLoading;
+    private string _updateError = "";
     private TrackerStats? _stats;
     private string _notice = "";
     private DateTime _noticeUntil;
@@ -51,9 +53,10 @@ public partial class MainWindow : Window
     private SolidColorBrush _timerRunning = Brushes.White;
     private SolidColorBrush _timerPaused = Brushes.White;
 
-    public MainWindow()
+    public MainWindow(bool updateFailed)
     {
         InitializeComponent();
+        if (updateFailed) _updateError = "Das Update hat nicht geklappt. Die bisherige Version läuft weiter.";
         _bar = new BarWindow(); // erst hier, sonst gilt die Leiste als Hauptfenster
         _clock.Tick += (_, _) => UpdateClock();
         _trackerTimer.Tick += async (_, _) => await RefreshTracker();
@@ -76,6 +79,7 @@ public partial class MainWindow : Window
             _dimTimer.Start();
             StartDimInBackground();
             _ = BarSymbols.LoadAsync(_tracker, _apiKey);
+            CleanUpLater();
             if (StatusText.Text.Length > 0) return; // Fehlermeldung nicht überschreiben
             await RefreshAll();
         };
@@ -171,17 +175,76 @@ public partial class MainWindow : Window
         ShowUpdate();
     }
 
+    private async void CleanUpLater()
+    {
+        await Task.Delay(TimeSpan.FromMinutes(1)); // das letzte Update räumt vielleicht selbst noch auf
+        if (_updateLoading == null) await Task.Run(Updater.CleanUp);
+    }
+
     private void ShowUpdate()
     {
-        var show = _settings.UpdatesSuchen && _latest > UpdateCheck.Current &&
-            _latest != UpdateCheck.Parse(_settings.UpdateAusgeblendet);
-        UpdateText.Text = $"Version {_latest} ist da";
-        UpdateCard.Visibility = Visible(show);
+        if (_updateLoading != null) return; // zeigt gerade den Fortschritt
+        var show = _settings.UpdatesSuchen && _latest?.Version > UpdateCheck.Current &&
+            _latest.Version != UpdateCheck.Parse(_settings.UpdateAusgeblendet);
+        UpdateText.Text = _updateError.Length > 0 ? _updateError : $"Version {_latest?.Version} ist da";
+        UpdateButton.Content = _updateError.Length > 0 ? "Im Browser laden" : UpdatesByClick ? "Jetzt aktualisieren" : "Herunterladen";
+        UpdateButton.ToolTip = UpdatesByClick ? "Lädt die neue Version und startet Architect neu. Deine Einstellungen bleiben." : "Öffnet die Download-Seite im Browser";
+        UpdateButton.IsEnabled = true;
+        UpdateCard.Visibility = Visible(show || _updateError.Length > 0);
+    }
+
+    private bool UpdatesByClick => _settings.UpdatePerKlick && _updateError.Length == 0 && _latest != null;
+
+    private async void Update_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateLoading != null)
+        {
+            _updateLoading.Cancel();
+            return;
+        }
+        if (!UpdatesByClick || !Updater.CanWrite())
+        {
+            OpenDownloadPage();
+            return;
+        }
+
+        var version = _latest!.Version;
+        using var loading = new CancellationTokenSource();
+        _updateLoading = loading;
+        UpdateButton.Content = "Abbrechen";
+        UpdateButton.ToolTip = null;
+        UpdateText.Text = $"Version {version} wird geladen …";
+        try
+        {
+            var progress = new Progress<int>(percent =>
+            {
+                if (_updateLoading != null && UpdateButton.IsEnabled) UpdateText.Text = $"Version {version} wird geladen … {percent} %";
+            });
+            var folder = await Updater.DownloadAsync(_latest, progress, loading.Token);
+            UpdateButton.IsEnabled = false;
+            UpdateText.Text = $"Version {version} wird eingespielt. Architect startet gleich neu.";
+            await Updater.StartInstallerAsync(folder);
+            ((App)Application.Current).CloseForUpdate();
+            return;
+        }
+        catch (OperationCanceledException)
+        {
+            // Der Benutzer hat abgebrochen
+        }
+        catch (Exception ex) when (ex is UpdateException or HttpRequestException or IOException or UnauthorizedAccessException
+            or InvalidDataException or System.ComponentModel.Win32Exception)
+        {
+            _updateError = "Update nicht möglich: " + (ex is HttpRequestException ? "Der Download ist nicht erreichbar." : ex.Message);
+        }
+        _updateLoading = null;
+        ShowUpdate();
     }
 
     private void HideUpdate_Click(object sender, RoutedEventArgs e)
     {
-        var version = _latest?.ToString() ?? "";
+        _updateLoading?.Cancel();
+        _updateError = "";
+        var version = _latest?.Version.ToString() ?? "";
         try
         {
             OverlaySettings.Update(s => s.UpdateAusgeblendet = version);
@@ -194,7 +257,7 @@ public partial class MainWindow : Window
         ShowUpdate();
     }
 
-    private void OpenUpdate_Click(object sender, RoutedEventArgs e)
+    private void OpenDownloadPage()
     {
         try
         {

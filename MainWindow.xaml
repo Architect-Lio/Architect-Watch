@@ -77,12 +77,12 @@
                     <StackPanel>
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="9"
-                                    Content="&#xE8BB;" ToolTip="Diese Version nicht mehr melden"
+                                    Content="&#xE8BB;" ToolTip="Ausblenden, bis es eine neuere Version gibt"
                                     AutomationProperties.Name="Update ausblenden" Click="HideUpdate_Click" />
                             <TextBlock x:Name="UpdateText" VerticalAlignment="Center" TextWrapping="Wrap" />
                         </DockPanel>
-                        <Button Style="{StaticResource Pill}" Content="Herunterladen" HorizontalAlignment="Left" Margin="0,6,0,0"
-                                ToolTip="Öffnet die Download-Seite im Browser" Click="OpenUpdate_Click" />
+                        <Button x:Name="UpdateButton" Style="{StaticResource Pill}" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                Click="Update_Click" />
                     </StackPanel>
                 </Border>
 

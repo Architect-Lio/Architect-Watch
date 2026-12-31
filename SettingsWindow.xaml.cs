@@ -122,6 +122,7 @@ public partial class SettingsWindow : Window
                 GameStartBox.IsChecked = settings.StartMitSpiel;
                 GameCloseBox.IsChecked = settings.SchliessenMitSpiel;
                 UpdatesBox.IsChecked = settings.UpdatesSuchen;
+                ClickUpdateBox.IsChecked = settings.UpdatePerKlick;
                 break;
         }
         _loading = false;
@@ -179,6 +180,7 @@ public partial class SettingsWindow : Window
         settings.StartMitSpiel = GameStartBox.IsChecked == true;
         settings.SchliessenMitSpiel = GameCloseBox.IsChecked == true;
         settings.UpdatesSuchen = UpdatesBox.IsChecked == true;
+        settings.UpdatePerKlick = ClickUpdateBox.IsChecked == true;
     }
 
     private void ShowPreview()

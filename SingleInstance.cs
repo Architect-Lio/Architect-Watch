@@ -6,7 +6,10 @@ public sealed class SingleInstance
     private const string Name = @"Local\Architect-Destiny-2-Overlay";
 
     private readonly Mutex _mutex = new(false, Name);
-    private readonly EventWaitHandle _wake = new(false, EventResetMode.AutoReset, Name + "-zeigen");
+    private readonly EventWaitHandle _wake = Signal("zeigen");
+
+    /// <summary>Ein Signal, das alle Architect-Prozesse des Benutzers unter diesem Namen teilen.</summary>
+    public static EventWaitHandle Signal(string name) => new(false, EventResetMode.AutoReset, $"{Name}-{name}");
 
     public bool TryTake(TimeSpan wait)
     {

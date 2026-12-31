@@ -19,16 +19,26 @@ public partial class App : Application
     private readonly SingleInstance _instance = new();
     private DispatcherTimer? _waiting;
     private bool _sessionEnding;
+    private bool _updateFailed;
+    private bool _updating;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        if (e.Args is [Updater.InstallArgument, var target, var oldProcess] && int.TryParse(oldProcess, out var id))
+        {
+            Updater.Install(target, id, _instance);
+            Shutdown();
+            return;
+        }
+        var updated = e.Args.Contains(Updater.AfterUpdateArgument);
+        _updateFailed = e.Args.Contains(Updater.FailedArgument);
         var next = e.Args.Contains(WaitNextArgument);
         var wait = next || e.Args.Contains(WaitArgument);
 
-        // Nach dem Schließen ist der bisherige Architect noch einen Moment da.
-        if (!_instance.TryTake(TimeSpan.FromSeconds(next ? 15 : 0)))
+        // Nach dem Schließen oder einem Update ist der bisherige Architect noch einen Moment da.
+        if (!_instance.TryTake(TimeSpan.FromSeconds(next || updated || _updateFailed ? 15 : 0)))
         {
             if (!wait) _instance.WakeOther();
             Shutdown();
@@ -36,6 +46,7 @@ public partial class App : Application
         }
         _instance.OnWake(() => Dispatcher.BeginInvoke(ShowOverlay));
 
+        if (updated) Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => SingleInstance.Signal(Updater.AppReady).Set());
         if (!wait) ShowOverlay();
         else if (StartsWithGame()) WaitForGame(next);
         else
@@ -73,13 +84,21 @@ public partial class App : Application
             open.Activate();
             return;
         }
-        var window = new MainWindow();
+        var window = new MainWindow(_updateFailed);
         window.Closed += (_, _) => Overlay_Closed();
         window.Show();
     }
 
+    /// <summary>Beendet die App, damit die neue Version eingespielt werden kann.</summary>
+    public void CloseForUpdate()
+    {
+        _updating = true;
+        Shutdown();
+    }
+
     private void Overlay_Closed()
     {
+        if (_updating) return;
         // Ein neuer Prozess braucht viel weniger Speicher als dieser, in dem DIM gelaufen ist.
         if (!_sessionEnding && StartsWithGame())
             Process.Start(new ProcessStartInfo(Environment.ProcessPath!, WaitNextArgument) { UseShellExecute = false });

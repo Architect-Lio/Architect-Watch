@@ -87,6 +87,7 @@ public class OverlaySettings
 
     // Fragt auf GitHub nach einer neuen Version. UpdateAusgeblendet = Version, die nicht mehr gemeldet wird
     public bool UpdatesSuchen { get; set; } = true;
+    public bool UpdatePerKlick { get; set; } = true; // false = Download im Browser
     public string UpdateAusgeblendet { get; set; } = "";
 
     public double PositionLinks { get; set; } = 40;
