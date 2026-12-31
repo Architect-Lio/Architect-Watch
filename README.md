@@ -18,6 +18,18 @@ Ein API-Schlüssel und .NET sind dafür nicht nötig. Windows kann beim ersten S
 
 Für das DIM-Fenster braucht es die Microsoft Edge WebView2 Runtime, die bei Windows 11 schon dabei ist.
 
+## Aktualisieren
+
+Die App fragt beim Start und danach alle sechs Stunden auf GitHub nach einer neuen Version und zeigt dann einen Hinweis im Overlay. Sie lädt nichts selbst herunter. Abschalten lässt sich das in den Einstellungen mit „Nach Updates suchen“.
+
+So bleiben deine Einstellungen erhalten:
+
+1. Architect schließen.
+2. Das neue `Architect.zip` entpacken.
+3. Den Inhalt des neuen Ordners mit der `Architect.exe` in den bisherigen Ordner kopieren und die vorhandenen Dateien ersetzen.
+
+Die Einstellungen stehen in `settings.json` neben der `Architect.exe`. Diese Datei ist im ZIP nicht enthalten und wird deshalb nicht überschrieben. Den alten Ordner also nicht vorher löschen.
+
 ## Selbst bauen: Voraussetzungen
 
 - Windows

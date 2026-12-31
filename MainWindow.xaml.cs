@@ -36,6 +36,9 @@ public partial class MainWindow : Window
     private int _loadoutKeys;
     private RunWatcher? _watcher;
     private readonly DispatcherTimer _dimTimer = new() { Interval = TimeSpan.FromMinutes(5) };
+    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
+    private DateTime _updateChecked;
+    private Version? _latest;
     private TrackerStats? _stats;
     private string _notice = "";
     private DateTime _noticeUntil;
@@ -54,6 +57,7 @@ public partial class MainWindow : Window
             if (NeedsDimInfos && _dim is { Connected: true }) await _dim.RefreshAsync();
         };
         _activityTimer.Tick += async (_, _) => await PollActivity();
+        _updateTimer.Tick += (_, _) => CheckForUpdate();
         SourceInitialized += (_, _) =>
             HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)!.AddHook(WndProc);
         Loaded += async (_, _) =>
@@ -117,6 +121,9 @@ public partial class MainWindow : Window
         ApplyPin();
         UpdateClock();
         ApplyBar();
+        _updateTimer.IsEnabled = _settings.UpdatesSuchen;
+        ShowUpdate();
+        CheckForUpdate();
     }
 
     private bool NeedsTracker => _settings.TrackerAnzeigen || BarShows("Heute");
@@ -128,6 +135,52 @@ public partial class MainWindow : Window
     private static Visibility Visible(bool show) => show ? Visibility.Visible : Visibility.Collapsed;
 
     private static SolidColorBrush Brush(string color) => new((Color)ColorConverter.ConvertFromString(color));
+
+    // ---------- Neue Version ----------
+
+    private async void CheckForUpdate()
+    {
+        // Etwas Spielraum, damit der Timer nicht knapp zu früh kommt. Speichern der Einstellungen fragt nicht neu.
+        if (!_settings.UpdatesSuchen || DateTime.UtcNow - _updateChecked < _updateTimer.Interval - TimeSpan.FromMinutes(1)) return;
+        _updateChecked = DateTime.UtcNow;
+        _latest = await UpdateCheck.GetLatestAsync() ?? _latest;
+        ShowUpdate();
+    }
+
+    private void ShowUpdate()
+    {
+        var show = _settings.UpdatesSuchen && _latest > UpdateCheck.Current &&
+            _latest != UpdateCheck.Parse(_settings.UpdateAusgeblendet);
+        UpdateText.Text = $"Version {_latest} ist da";
+        UpdateCard.Visibility = Visible(show);
+    }
+
+    private void HideUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        var version = _latest?.ToString() ?? "";
+        try
+        {
+            OverlaySettings.Update(s => s.UpdateAusgeblendet = version);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        {
+            StatusText.Text = "Nicht gespeichert: " + ex.Message;
+        }
+        _settings.UpdateAusgeblendet = version;
+        ShowUpdate();
+    }
+
+    private void OpenUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(UpdateCheck.DownloadPage) { UseShellExecute = true });
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            StatusText.Text = "Browser konnte nicht geöffnet werden: " + ex.Message;
+        }
+    }
 
     // ---------- Uhr und Timer ----------
 

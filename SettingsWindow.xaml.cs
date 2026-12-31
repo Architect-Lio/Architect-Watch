@@ -26,6 +26,8 @@ public partial class SettingsWindow : Window
         DimBox.IsChecked = settings.DimAnzeigen;
         ClicksBox.IsChecked = settings.KlicksDurchlassen;
         ClicksBox.Content = $"Klicks durchlassen (aus mit {settings.TasteKlicks})";
+        UpdatesBox.IsChecked = settings.UpdatesSuchen;
+        VersionText.Text = $"Installiert: Version {UpdateCheck.Current}";
         BarBox.IsChecked = settings.LeisteAnzeigen;
         BarBox.Content = $"Anzeigen (an/aus mit {settings.TasteLeiste})";
         BarGameBox.IsChecked = settings.LeisteNurImSpiel;
@@ -57,6 +59,7 @@ public partial class SettingsWindow : Window
         settings.ResetAnzeigen = ResetBox.IsChecked == true;
         settings.DimAnzeigen = DimBox.IsChecked == true;
         settings.KlicksDurchlassen = ClicksBox.IsChecked == true;
+        settings.UpdatesSuchen = UpdatesBox.IsChecked == true;
         settings.LeisteAnzeigen = BarBox.IsChecked == true;
         settings.LeisteNurImSpiel = BarGameBox.IsChecked == true;
         ApplyPosition(settings);

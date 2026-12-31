@@ -72,6 +72,10 @@ public class OverlaySettings
     public string BungieName { get; set; } = "";
     public int TrackerMinuten { get; set; } = 5;
 
+    // Fragt auf GitHub nach einer neuen Version. UpdateAusgeblendet = Version, die nicht mehr gemeldet wird
+    public bool UpdatesSuchen { get; set; } = true;
+    public string UpdateAusgeblendet { get; set; } = "";
+
     public double PositionLinks { get; set; } = 40;
     public double PositionOben { get; set; } = 40;
 
