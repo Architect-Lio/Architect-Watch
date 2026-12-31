@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Das gemeinsame Aussehen aller Fenster. Diese vier Farben werden aus settings.json überschrieben. -->
+    <!-- Das gemeinsame Aussehen aller Fenster. Diese vier Farben setzt Look.cs aus den Einstellungen. -->
     <SolidColorBrush x:Key="PanelBrush" Color="#CC12141C" />
     <SolidColorBrush x:Key="WindowBrush" Color="#FF12141C" />
     <SolidColorBrush x:Key="FrameBrush" Color="#FF3A4060" />
@@ -116,7 +116,6 @@
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
                 <Setter Property="Opacity" Value="1" />
-                <Setter Property="Foreground" Value="White" />
             </Trigger>
         </Style.Triggers>
     </Style>

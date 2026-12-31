@@ -163,28 +163,15 @@ public partial class LoadoutWindow : Window
 
     private void Key_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        var modifiers = Keyboard.Modifiers;
-        if (key is Key.Tab or Key.Escape && modifiers == ModifierKeys.None) return;
-        e.Handled = true;
-        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift
-            or Key.LWin or Key.RWin) return;
-
-        var row = (LoadoutRow)((TextBox)sender).DataContext;
-        ErrorText.Text = "";
-        if (key is Key.Delete or Key.Back && modifiers == ModifierKeys.None)
-        {
-            SetKey(row, "");
-            return;
-        }
         try
         {
-            SetKey(row, new KeyGestureConverter().ConvertToInvariantString(new KeyGesture(key, modifiers))!);
+            if (KeyInput.Read(e) is not { } key) return;
+            ErrorText.Text = "";
+            SetKey((LoadoutRow)((TextBox)sender).DataContext, key);
         }
         catch (NotSupportedException)
         {
-            // Einfache Buchstaben würden sonst im Spiel und beim Schreiben fehlen.
-            ErrorText.Text = "Nimm eine F-Taste, den Ziffernblock oder eine Kombination mit Strg oder Alt.";
+            ErrorText.Text = KeyInput.NotAllowed;
         }
     }
 

@@ -45,6 +45,8 @@ public partial class MainWindow : Window
     private bool _refreshing;
     private bool _polling;
     private bool _clicksHotkeyWorks;
+    private SolidColorBrush _timerRunning = Brushes.White;
+    private SolidColorBrush _timerPaused = Brushes.White;
 
     public MainWindow()
     {
@@ -84,15 +86,7 @@ public partial class MainWindow : Window
         try
         {
             _settings = OverlaySettings.Load();
-            var background = Brush(_settings.FarbeHintergrund);
-            var solid = background.Color;
-            solid.A = 255; // nur die Leiste ist durchsichtig
-            var theme = Application.Current.Resources;
-            theme["PanelBrush"] = background;
-            theme["WindowBrush"] = new SolidColorBrush(solid);
-            theme["FrameBrush"] = Brush(_settings.FarbeRahmen);
-            theme["TextBrush"] = Brush(_settings.FarbeText);
-            ClockText.Foreground = Brush(_settings.FarbeUhr);
+            ApplyLook(_settings);
             FontFamily = new FontFamily(_settings.Schriftart);
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or FormatException or IOException)
@@ -136,7 +130,14 @@ public partial class MainWindow : Window
 
     private static Visibility Visible(bool show) => show ? Visibility.Visible : Visibility.Collapsed;
 
-    private static SolidColorBrush Brush(string color) => new((Color)ColorConverter.ConvertFromString(color));
+    /// <summary>Löst eine FormatException aus, wenn eine Farbe ungültig ist.</summary>
+    private void ApplyLook(OverlaySettings settings)
+    {
+        Look.Apply(settings, _bar);
+        ClockText.Foreground = Look.Brush(settings.FarbeUhr);
+        (_timerRunning, _timerPaused) = (Look.Brush(settings.FarbeTimerAktiv), Look.Brush(settings.FarbeTimerPause));
+        UpdateClock();
+    }
 
     // ---------- Neue Version ----------
 
@@ -190,7 +191,7 @@ public partial class MainWindow : Window
     {
         ClockText.Text = DateTime.Now.ToString("HH:mm:ss");
         TimerText.Text = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
-        TimerText.Foreground = Brush(_stopwatch.IsRunning ? _settings.FarbeTimerAktiv : _settings.FarbeTimerPause);
+        TimerText.Foreground = _stopwatch.IsRunning ? _timerRunning : _timerPaused;
         TimerButton.Content = _stopwatch.IsRunning ? "\uE769" : "\uE768"; // Pause : Start
 
         ActivityText.Text = _watcher?.Text(DateTimeOffset.Now) ?? "Kein Raid oder Dungeon aktiv";
@@ -214,7 +215,7 @@ public partial class MainWindow : Window
 
     private void PlaySound(string path)
     {
-        if (path.Length == 0) return;
+        if (path.Length == 0 || !_settings.SoundsAn) return;
         var fullPath = Path.GetFullPath(path, AppContext.BaseDirectory);
         if (!File.Exists(fullPath))
         {
@@ -300,10 +301,11 @@ public partial class MainWindow : Window
     private async void OpenMenu_Click(object sender, RoutedEventArgs e)
     {
         var menu = new SettingsWindow(_settings);
-        menu.BarMoved += _bar.Move;
+        menu.Preview += Preview;
+        UnregisterHotkeys(); // sonst löst das Drücken einer vergebenen Taste etwas aus
         if (menu.ShowDialog() != true)
         {
-            ApplyBar(); // Vorschau zurücknehmen
+            EndPreview();
             return;
         }
         try
@@ -312,12 +314,34 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
         {
+            EndPreview();
             StatusText.Text = "Nicht gespeichert: " + ex.Message;
             return;
         }
         LoadSettings();
         StartDimInBackground();
         if (StatusText.Text.Length == 0) await RefreshAll(); // Fehlermeldung nicht überschreiben
+    }
+
+    /// <summary>Zeigt Farben und Position, ohne sie zu speichern.</summary>
+    private void Preview(OverlaySettings settings)
+    {
+        try
+        {
+            ApplyLook(settings);
+        }
+        catch (FormatException)
+        {
+            // In settings.json steht eine ungültige Farbe: beim Bisherigen bleiben
+        }
+        _bar.Move(settings);
+    }
+
+    private void EndPreview()
+    {
+        Preview(_settings);
+        ApplyBar();
+        RegisterHotkeys();
     }
 
     private void DimButton_Click(object sender, RoutedEventArgs e)

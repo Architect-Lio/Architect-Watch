@@ -1,58 +1,183 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using Microsoft.Win32;
 
 namespace Architect;
 
-/// <summary>Das Menü: Bungie-Name und Schalter für alle Anzeigen.</summary>
+/// <summary>Das Menü mit allen Einstellungen, aufgeteilt auf Reiter.</summary>
 public partial class SettingsWindow : Window
 {
-    /// <summary>Position der Leiste geändert, zum sofortigen Anzeigen.</summary>
-    public event Action<OverlaySettings>? BarMoved;
+    private const int TabOverlay = 0, TabBar = 1, TabLook = 2, TabKeys = 3, TabStart = 4;
+
+    private readonly OverlaySettings _original;
+    private readonly MediaPlayer _player = new();
+    private bool _loading;
+
+    /// <summary>Farben oder Position der Leiste geändert, zum sofortigen Anzeigen.</summary>
+    public event Action<OverlaySettings>? Preview;
 
     public SettingsWindow(OverlaySettings settings)
     {
         InitializeComponent();
-        OverlayTab.IsChecked = true;
-        OffsetXBox.Text = settings.LeisteVersatzX.ToString();
-        OffsetYBox.Text = settings.LeisteVersatzY.ToString();
+        _original = settings;
         NameBox.Text = settings.BungieName;
-        ClockBox.IsChecked = settings.UhrAnzeigen;
-        TimerBox.IsChecked = settings.TimerAnzeigen;
-        ActivityBox.IsChecked = settings.AktivitaetAnzeigen;
-        TrackerBox.IsChecked = settings.TrackerAnzeigen;
-        ResetBox.IsChecked = settings.ResetAnzeigen;
-        DimBox.IsChecked = settings.DimAnzeigen;
-        ClicksBox.IsChecked = settings.KlicksDurchlassen;
-        ClicksBox.Content = $"Klicks durchlassen (aus mit {settings.TasteKlicks})";
-        UpdatesBox.IsChecked = settings.UpdatesSuchen;
+        foreach (var info in Infos) AddSymbols(info);
+        for (var tab = TabOverlay; tab <= TabStart; tab++) Fill(tab, settings);
         VersionText.Text = $"Installiert: Version {UpdateCheck.Current}";
-        BarBox.IsChecked = settings.LeisteAnzeigen;
-        BarBox.Content = $"Anzeigen (an/aus mit {settings.TasteLeiste})";
-        BarGameBox.IsChecked = settings.LeisteNurImSpiel;
-        (settings.LeisteUnten ? BarBottom : BarTop).IsChecked = true;
-        foreach (var side in Sides) side.IsChecked = (string)side.Content == settings.LeisteSeite;
-        foreach (var info in Infos)
-        {
-            info.IsChecked = settings.LeisteInfos.Contains((string)info.Tag);
-            AddSymbols(info);
-        }
+
         Layout.MaxHeight = SystemParameters.WorkArea.Height - 50; // auf kleinen Bildschirmen scrollen
-        foreach (var position in Sides.Append(BarTop).Append(BarBottom)) position.Checked += (_, _) => PreviewBar();
+        foreach (var position in Sides.Append(BarTop).Append(BarBottom)) position.Checked += (_, _) => ShowPreview();
+        foreach (var color in Colors) color.Changed += ShowPreview;
+        foreach (var key in HotkeyFields)
+        {
+            key.UsedBy = UsedBy;
+            key.Message += text => ErrorText.Text = text;
+        }
+        SelectTab(TabOverlay);
+        CheckContrast();
         Loaded += (_, _) => Activate();
+        Closed += (_, _) => _player.Close();
     }
 
     private IEnumerable<RadioButton> Sides => BarSides.Children.Cast<RadioButton>();
     private IEnumerable<ToggleButton> Infos => BarInfos.Children.Cast<ToggleButton>();
+    private IEnumerable<HotkeyField> HotkeyFields => Keys.Children.OfType<HotkeyField>();
+    private ColorField[] Colors => [BackgroundColor, FrameColor, TextColor, ClockColor, RunningColor, PausedColor, BarColor];
+
+    // ---------- Reiter ----------
+
+    private void SelectTab(int tab) => ((RadioButton)Tabs.Children[tab]).IsChecked = true;
+
+    private int SelectedTab => Tabs.Children.Cast<RadioButton>().ToList().FindIndex(t => t.IsChecked == true);
 
     private void Tab_Checked(object sender, RoutedEventArgs e)
     {
-        OverlayPage.Visibility = sender == OverlayTab ? Visibility.Visible : Visibility.Hidden;
-        BarPage.Visibility = sender == BarTab ? Visibility.Visible : Visibility.Hidden;
+        for (var tab = 0; tab < Pages.Children.Count; tab++)
+            Pages.Children[tab].Visibility = Tabs.Children[tab] == sender ? Visibility.Visible : Visibility.Hidden;
     }
+
+    private void Reset_Click(object sender, RoutedEventArgs e)
+    {
+        ErrorText.Text = "";
+        Fill(SelectedTab, new OverlaySettings());
+        ShowPreview();
+    }
+
+    /// <summary>Zeigt Einstellungen in den Feldern eines Reiters an. Den Bungie-Namen lässt es in Ruhe.</summary>
+    private void Fill(int tab, OverlaySettings settings)
+    {
+        _loading = true; // sonst zeigt jede einzelne Änderung eine Vorschau
+        switch (tab)
+        {
+            case TabOverlay:
+                ClockBox.IsChecked = settings.UhrAnzeigen;
+                TimerBox.IsChecked = settings.TimerAnzeigen;
+                ActivityBox.IsChecked = settings.AktivitaetAnzeigen;
+                TrackerBox.IsChecked = settings.TrackerAnzeigen;
+                ResetBox.IsChecked = settings.ResetAnzeigen;
+                DimBox.IsChecked = settings.DimAnzeigen;
+                ClicksBox.IsChecked = settings.KlicksDurchlassen;
+                ClicksBox.Content = "Klicks durchlassen" + KeyHint("aus mit", _original.TasteKlicks);
+                break;
+            case TabBar:
+                BarBox.IsChecked = settings.LeisteAnzeigen;
+                BarBox.Content = "Anzeigen" + KeyHint("an/aus mit", _original.TasteLeiste);
+                BarGameBox.IsChecked = settings.LeisteNurImSpiel;
+                (settings.LeisteUnten ? BarBottom : BarTop).IsChecked = true;
+                foreach (var side in Sides) side.IsChecked = (string)side.Content == settings.LeisteSeite;
+                OffsetXBox.Text = settings.LeisteVersatzX.ToString();
+                OffsetYBox.Text = settings.LeisteVersatzY.ToString();
+                foreach (var info in Infos) info.IsChecked = settings.LeisteInfos.Contains((string)info.Tag);
+                break;
+            case TabLook:
+                BackgroundColor.Value = WithoutAlpha(settings.FarbeHintergrund);
+                FrameColor.Value = Short(settings.FarbeRahmen);
+                TextColor.Value = Short(settings.FarbeText);
+                ClockColor.Value = Short(settings.FarbeUhr);
+                RunningColor.Value = Short(settings.FarbeTimerAktiv);
+                PausedColor.Value = Short(settings.FarbeTimerPause);
+                BarColor.Value = WithoutAlpha(settings.BarColor);
+                OpacitySlider.Value = Look.TryColor(settings.BarColor, out var bar) ? Math.Round(bar.A / 2.55) : 100;
+                break;
+            case TabKeys:
+                TimerKey.Value = settings.TasteStartStopp;
+                ResetKey.Value = settings.TasteReset;
+                ClicksKey.Value = settings.TasteKlicks;
+                BarKey.Value = settings.TasteLeiste;
+                SoundsBox.IsChecked = settings.SoundsAn;
+                StartSoundBox.Text = settings.SoundStart;
+                StopSoundBox.Text = settings.SoundStopp;
+                VolumeSlider.Value = Math.Clamp(settings.Lautstaerke, 0, 100);
+                break;
+            case TabStart:
+                UpdatesBox.IsChecked = settings.UpdatesSuchen;
+                break;
+        }
+        _loading = false;
+    }
+
+    private static string KeyHint(string text, string key) => key.Length > 0 ? $" ({text} {key})" : "";
+
+    /// <summary>Überträgt die Auswahl in die Einstellungen. Ungültige Farben und Zahlen bleiben, wie sie waren.</summary>
+    public void ApplyTo(OverlaySettings settings)
+    {
+        settings.BungieName = NameBox.Text.Trim();
+        settings.UhrAnzeigen = ClockBox.IsChecked == true;
+        settings.TimerAnzeigen = TimerBox.IsChecked == true;
+        settings.AktivitaetAnzeigen = ActivityBox.IsChecked == true;
+        settings.TrackerAnzeigen = TrackerBox.IsChecked == true;
+        settings.ResetAnzeigen = ResetBox.IsChecked == true;
+        settings.DimAnzeigen = DimBox.IsChecked == true;
+        settings.KlicksDurchlassen = ClicksBox.IsChecked == true;
+
+        settings.LeisteAnzeigen = BarBox.IsChecked == true;
+        settings.LeisteNurImSpiel = BarGameBox.IsChecked == true;
+        settings.LeisteUnten = BarBottom.IsChecked == true;
+        settings.LeisteSeite = (string?)Sides.FirstOrDefault(s => s.IsChecked == true)?.Content ?? "Mitte";
+        settings.LeisteVersatzX = Offset(OffsetXBox);
+        settings.LeisteVersatzY = Offset(OffsetYBox);
+        settings.LeisteInfos = Infos.Where(i => i.IsChecked == true).Select(i => (string)i.Tag).ToList();
+
+        // Zuerst die Leiste, weil sie ohne eigene Farbe die Farbe des Hintergrunds hat
+        if (Look.TryColor(BarColor.Value, out var bar))
+        {
+            bar.A = (byte)Math.Round(OpacitySlider.Value * 2.55);
+            settings.FarbeLeiste = bar.ToString();
+        }
+        if (BackgroundColor.IsValid) settings.FarbeHintergrund = BackgroundColor.Value;
+        if (FrameColor.IsValid) settings.FarbeRahmen = FrameColor.Value;
+        if (TextColor.IsValid) settings.FarbeText = TextColor.Value;
+        if (ClockColor.IsValid) settings.FarbeUhr = ClockColor.Value;
+        if (RunningColor.IsValid) settings.FarbeTimerAktiv = RunningColor.Value;
+        if (PausedColor.IsValid) settings.FarbeTimerPause = PausedColor.Value;
+
+        settings.TasteStartStopp = TimerKey.Value;
+        settings.TasteReset = ResetKey.Value;
+        settings.TasteKlicks = ClicksKey.Value;
+        settings.TasteLeiste = BarKey.Value;
+        settings.SoundsAn = SoundsBox.IsChecked == true;
+        settings.SoundStart = StartSoundBox.Text.Trim();
+        settings.SoundStopp = StopSoundBox.Text.Trim();
+        settings.Lautstaerke = (int)VolumeSlider.Value;
+
+        settings.UpdatesSuchen = UpdatesBox.IsChecked == true;
+    }
+
+    private void ShowPreview()
+    {
+        if (_loading || !IsLoaded) return;
+        CheckContrast();
+        var preview = _original.Clone();
+        ApplyTo(preview);
+        Preview?.Invoke(preview);
+    }
+
+    // ---------- Ingame-Leiste ----------
 
     /// <summary>Zeigt vor dem Namen dieselben Symbole wie in der Leiste, damit man sie zuordnen kann.</summary>
     private void AddSymbols(ToggleButton info)
@@ -70,43 +195,10 @@ public partial class SettingsWindow : Window
         AutomationProperties.SetName(info, name);
     }
 
-    /// <summary>Überträgt die Auswahl in die Einstellungen.</summary>
-    public void ApplyTo(OverlaySettings settings)
-    {
-        settings.BungieName = NameBox.Text.Trim();
-        settings.UhrAnzeigen = ClockBox.IsChecked == true;
-        settings.TimerAnzeigen = TimerBox.IsChecked == true;
-        settings.AktivitaetAnzeigen = ActivityBox.IsChecked == true;
-        settings.TrackerAnzeigen = TrackerBox.IsChecked == true;
-        settings.ResetAnzeigen = ResetBox.IsChecked == true;
-        settings.DimAnzeigen = DimBox.IsChecked == true;
-        settings.KlicksDurchlassen = ClicksBox.IsChecked == true;
-        settings.UpdatesSuchen = UpdatesBox.IsChecked == true;
-        settings.LeisteAnzeigen = BarBox.IsChecked == true;
-        settings.LeisteNurImSpiel = BarGameBox.IsChecked == true;
-        ApplyPosition(settings);
-        settings.LeisteInfos = Infos.Where(i => i.IsChecked == true).Select(i => (string)i.Tag).ToList();
-    }
-
-    private void ApplyPosition(OverlaySettings settings)
-    {
-        settings.LeisteUnten = BarBottom.IsChecked == true;
-        settings.LeisteSeite = (string?)Sides.FirstOrDefault(s => s.IsChecked == true)?.Content ?? "Mitte";
-        settings.LeisteVersatzX = Offset(OffsetXBox);
-        settings.LeisteVersatzY = Offset(OffsetYBox);
-    }
-
     /// <summary>Leere oder ungültige Eingaben zählen als 0. Gespeichert werden nur leere oder gültige.</summary>
     private static int Offset(TextBox box) => int.TryParse(box.Text, out var value) ? Math.Clamp(value, -20000, 20000) : 0;
 
-    private void PreviewBar()
-    {
-        var preview = new OverlaySettings();
-        ApplyPosition(preview);
-        BarMoved?.Invoke(preview);
-    }
-
-    private void Offset_Changed(object sender, TextChangedEventArgs e) => PreviewBar();
+    private void Offset_Changed(object sender, TextChangedEventArgs e) => ShowPreview();
 
     private void Offset_KeyDown(object sender, KeyEventArgs e)
     {
@@ -128,15 +220,85 @@ public partial class SettingsWindow : Window
         box.CaretIndex = box.Text.Length;
     }
 
+    // ---------- Aussehen ----------
+
+    /// <summary>#CC12141C wird zu #12141C. Wie durchsichtig die Leiste ist, steht im Regler.</summary>
+    private static string WithoutAlpha(string text) =>
+        Look.TryColor(text, out var color) ? $"#{color.R:X2}{color.G:X2}{color.B:X2}" : text;
+
+    /// <summary>Lässt die Deckkraft weg, wenn die Farbe ganz deckend ist.</summary>
+    private static string Short(string text) => Look.TryColor(text, out var color) && color.A < 255 ? text : WithoutAlpha(text);
+
+    private void Opacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        OpacityText.Text = $"{e.NewValue:0} %";
+        ShowPreview();
+    }
+
+    private void CheckContrast()
+    {
+        var hard = Look.TryColor(TextColor.Value, out var text) &&
+            new[] { BackgroundColor, BarColor }.Any(c => Look.TryColor(c.Value, out var back) && !Look.IsReadable(text, back));
+        ContrastText.Text = hard ? "Die Schrift ist auf dieser Farbe kaum zu lesen. Dort nimmt Architect Schwarz oder Weiß." : "";
+    }
+
+    // ---------- Tasten und Sounds ----------
+
+    private string? UsedBy(HotkeyField field, string key)
+    {
+        bool Same(string other) => string.Equals(key, other, StringComparison.OrdinalIgnoreCase);
+        return HotkeyFields.FirstOrDefault(f => f != field && Same(f.Value))?.Label
+            ?? _original.LoadoutHotkeys.FirstOrDefault(h => Same(h.Taste))?.Name;
+    }
+
+    private void Volume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => VolumeText.Text = $"{e.NewValue:0} %";
+
+    private void ChooseSound_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = "Sound auswählen", Filter = "Sounds (*.mp3;*.wav)|*.mp3;*.wav" };
+        if (dialog.ShowDialog(this) == true) ((TextBox)((Button)sender).Tag).Text = dialog.FileName;
+    }
+
+    private void PlaySound_Click(object sender, RoutedEventArgs e)
+    {
+        var box = (TextBox)((Button)sender).Tag;
+        if (box.Text.Trim().Length == 0) return;
+        if (!SoundExists(box))
+        {
+            ErrorText.Text = "Sound nicht gefunden: " + box.Text;
+            return;
+        }
+        ErrorText.Text = "";
+        _player.Open(new Uri(SoundPath(box)));
+        _player.Volume = VolumeSlider.Value / 100;
+        _player.Play();
+    }
+
+    private static string SoundPath(TextBox box) => Path.GetFullPath(box.Text.Trim(), AppContext.BaseDirectory);
+
+    private static bool SoundExists(TextBox box)
+    {
+        try
+        {
+            return File.Exists(SoundPath(box));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return false;
+        }
+    }
+
+    // ---------- Speichern ----------
+
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => DragMove();
 
     /// <summary>Wechselt zum Reiter mit der falschen Eingabe und setzt den Cursor hinein.</summary>
-    private static void ShowError(RadioButton tab, TextBox box, TextBlock errorText, string message)
+    private void ShowError(int tab, TextBox box, string message)
     {
-        tab.IsChecked = true;
-        errorText.Text = message;
+        SelectTab(tab);
+        ErrorText.Text = message;
         box.UpdateLayout(); // erst sichtbar kann das Feld den Cursor bekommen
         box.Focus();
         box.SelectAll();
@@ -144,7 +306,7 @@ public partial class SettingsWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        ErrorText.Text = OffsetErrorText.Text = "";
+        ErrorText.Text = "";
         try
         {
             var name = NameBox.Text.Trim();
@@ -152,13 +314,30 @@ public partial class SettingsWindow : Window
         }
         catch (FormatException ex)
         {
-            ShowError(OverlayTab, NameBox, ErrorText, ex.Message);
+            ShowError(TabOverlay, NameBox, ex.Message);
             return;
         }
         foreach (var box in new[] { OffsetXBox, OffsetYBox })
         {
             if (box.Text.Trim().Length == 0 || int.TryParse(box.Text, out _)) continue; // leer = 0
-            ShowError(BarTab, box, OffsetErrorText, "Der Versatz muss eine ganze Zahl sein, zum Beispiel 20 oder -15.");
+            ShowError(TabBar, box, "Der Versatz muss eine ganze Zahl sein, zum Beispiel 20 oder -15.");
+            return;
+        }
+        if (Colors.FirstOrDefault(c => !c.IsValid) is { } color)
+        {
+            ShowError(TabLook, color.Box, $"{color.Label}: Die Farbe muss wie #1A2B3C aussehen.");
+            return;
+        }
+        foreach (var field in HotkeyFields)
+        {
+            if (field.Value.Length == 0 || UsedBy(field, field.Value) is not { } other) continue;
+            ShowError(TabKeys, field.Box, $"{field.Value} ist doppelt vergeben: {field.Label} und {other}");
+            return;
+        }
+        foreach (var box in new[] { StartSoundBox, StopSoundBox })
+        {
+            if (box.Text.Trim().Length == 0 || SoundExists(box)) continue;
+            ShowError(TabKeys, box, "Sound nicht gefunden: " + box.Text);
             return;
         }
         DialogResult = true;

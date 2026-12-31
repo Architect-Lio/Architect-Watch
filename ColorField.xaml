@@ -1,0 +1,17 @@
+<UserControl x:Class="Architect.ColorField"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="0,3">
+        <TextBox x:Name="HexBox" DockPanel.Dock="Right" Style="{StaticResource Input}" Width="100" Padding="8,3"
+                 TextChanged="Hex_Changed" ToolTip="Farbe als #RRGGBB" />
+        <Button x:Name="Swatch" DockPanel.Dock="Right" Width="44" Height="24" Margin="0,0,8,0" Click="Swatch_Click" ToolTip="Farbe auswählen">
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{DynamicResource TextBrush}"
+                            BorderThickness="1" CornerRadius="7" />
+                </ControlTemplate>
+            </Button.Template>
+        </Button>
+        <TextBlock x:Name="LabelText" VerticalAlignment="Center" />
+    </DockPanel>
+</UserControl>

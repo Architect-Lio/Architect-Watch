@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Architect;
 
@@ -47,8 +48,9 @@ public class OverlaySettings
     // true = Mausklicks gehen durch das Overlay hindurch ins Spiel
     public bool KlicksDurchlassen { get; set; } = false;
 
-    // Farben: #RRGGBB oder #AARRGGBB (AA = Deckkraft, beim Hintergrund nur für die Leiste)
+    // Farben: #RRGGBB oder #AARRGGBB (AA = Deckkraft, wirkt nur bei der Leiste)
     public string FarbeHintergrund { get; set; } = "#CC12141C";
+    public string FarbeLeiste { get; set; } = ""; // leer = wie der Hintergrund
     public string FarbeRahmen { get; set; } = "#FF3A4060";
     public string FarbeUhr { get; set; } = "#FFFFFF";
     public string FarbeText { get; set; } = "#D5DAE8";
@@ -65,6 +67,7 @@ public class OverlaySettings
     public List<LoadoutHotkey> LoadoutHotkeys { get; set; } = [];
 
     // MP3 oder WAV, leer = kein Sound
+    public bool SoundsAn { get; set; } = true;
     public string SoundStart { get; set; } = "";
     public string SoundStopp { get; set; } = "";
     public int Lautstaerke { get; set; } = 30;
@@ -78,6 +81,11 @@ public class OverlaySettings
 
     public double PositionLinks { get; set; } = 40;
     public double PositionOben { get; set; } = 40;
+
+    [JsonIgnore]
+    public string BarColor => FarbeLeiste.Length > 0 ? FarbeLeiste : FarbeHintergrund;
+
+    public OverlaySettings Clone() => JsonSerializer.Deserialize<OverlaySettings>(JsonSerializer.Serialize(this, Options), Options)!;
 
     public static string FilePath { get; } = Path.Combine(AppContext.BaseDirectory, "settings.json");
 
