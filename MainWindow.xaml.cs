@@ -124,7 +124,9 @@ public partial class MainWindow : Window
 
     private bool NeedsTracker => _settings.TrackerAnzeigen || BarShows("Heute");
 
-    private bool NeedsDimInfos => _settings.DimAnzeigen && (BarShows("Post") || BarShows("Tresor") || BarShows("Power"));
+    // Nur für die Warnung startet DIM nicht von selbst, wenn man es noch nie geöffnet hat.
+    private bool NeedsDimInfos => _settings.DimAnzeigen && (BarShows("Post") || BarShows("Tresor") || BarShows("Power") ||
+        _settings.LeisteAnzeigen && _settings.PostWarnung && DimWindow.WasUsed);
 
     private bool BarShows(string info) => _settings.LeisteAnzeigen && _settings.LeisteInfos.Contains(info);
 
@@ -135,6 +137,7 @@ public partial class MainWindow : Window
     {
         Look.Apply(settings, _bar);
         ClockText.Foreground = Look.Brush(settings.FarbeUhr);
+        _bar.SetWarning(Look.Brush(settings.FarbeWarnung).Color, settings.PostWarnungPulsiert);
         (_timerRunning, _timerPaused) = (Look.Brush(settings.FarbeTimerAktiv), Look.Brush(settings.FarbeTimerPause));
         UpdateClock();
     }
@@ -604,7 +607,11 @@ public partial class MainWindow : Window
         }
         if (_settings.DimAnzeigen && _dim?.State is { } dim)
         {
-            if (BarShows("Post") && dim.Postmaster != null) infos.Add(new(BarSymbols.Post, $"{dim.Postmaster}/21"));
+            // Alte Zahlen lösen keine Warnung aus. DIM meldet sich sonst alle fünf Minuten.
+            var full = _settings.PostWarnung && dim.Postmaster >= _settings.PostWarnungAb &&
+                _dim.Connected && DateTime.UtcNow - _dim.StateTime < TimeSpan.FromMinutes(15);
+            if ((BarShows("Post") || full) && dim.Postmaster != null)
+                infos.Add(new(BarSymbols.Post, $"{dim.Postmaster}/21", Alarm: full));
             if (BarShows("Tresor") && dim.Vault != null) infos.Add(new(BarSymbols.Vault, dim.Vault.ToString()!));
             if (BarShows("Power") && dim.Power != null) infos.Add(new(BarSymbols.Power, dim.Power));
         }

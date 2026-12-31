@@ -103,6 +103,19 @@
                     </UniformGrid>
                 </StackPanel>
             </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox x:Name="PostBox" Style="{StaticResource Toggle}" Content="Warnen, wenn die Poststelle voll wird"
+                              ToolTip="Braucht DIM. Die Warnung erscheint auch, wenn die Info „Poststelle“ aus ist." />
+                    <DockPanel Margin="0,3">
+                        <TextBlock DockPanel.Dock="Right" Text="von 21 Plätzen" Opacity="0.6" VerticalAlignment="Center" Margin="6,0,2,0" />
+                        <TextBox x:Name="PostLimitBox" DockPanel.Dock="Right" Style="{StaticResource Input}" Width="56" Padding="8,3"
+                                 HorizontalContentAlignment="Right" AutomationProperties.Name="Warnen ab" />
+                        <TextBlock Text="Warnen ab" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <CheckBox x:Name="PulseBox" Style="{StaticResource Toggle}" Content="Warnung pulsiert" />
+                </StackPanel>
+            </Border>
         </StackPanel>
 
         <StackPanel>
@@ -121,6 +134,7 @@
                 <StackPanel>
                     <TextBlock Text="Ingame-Leiste" FontSize="20" Margin="0,0,0,4" />
                     <local:ColorField x:Name="BarColor" Label="Hintergrund der Leiste" />
+                    <local:ColorField x:Name="WarnColor" Label="Warnung der Poststelle" />
                     <DockPanel Margin="0,3">
                         <TextBlock x:Name="OpacityText" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center" />
                         <Slider x:Name="OpacitySlider" DockPanel.Dock="Right" Width="200" Minimum="0" Maximum="100" LargeChange="10"

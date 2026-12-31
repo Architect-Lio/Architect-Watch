@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace Architect;
 
@@ -41,6 +42,24 @@ public partial class BarWindow : Window
         _onlyInGame = settings.LeisteNurImSpiel;
         FontFamily = new FontFamily(settings.Schriftart);
         Move(settings);
+    }
+
+    /// <summary>
+    /// Legt die Warnfarbe fest. Pulsiert die Farbe selbst, stört es nicht, dass die Leiste ihre Infos ständig neu aufbaut.
+    /// </summary>
+    public void SetWarning(Color color, bool pulse)
+    {
+        var brush = new SolidColorBrush(color);
+        if (pulse)
+        {
+            var animation = new DoubleAnimation(1, 0.4, TimeSpan.FromSeconds(0.9))
+            {
+                AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
+            };
+            Timeline.SetDesiredFrameRate(animation, 15); // schont die Leistung im Spiel
+            brush.BeginAnimation(Brush.OpacityProperty, animation);
+        }
+        Resources["WarnBrush"] = brush;
     }
 
     /// <summary>Übernimmt Bildrand und Versatz.</summary>

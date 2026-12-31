@@ -45,6 +45,12 @@ public class OverlaySettings
     // true = das Overlay bleibt vor allen anderen Fenstern (Stecknadel)
     public bool Angepinnt { get; set; } = false;
 
+    // Warnung in der Leiste, wenn so viele der 21 Plätze in der Poststelle belegt sind
+    public bool PostWarnung { get; set; } = true;
+    public int PostWarnungAb { get; set; } = 18;
+    public bool PostWarnungPulsiert { get; set; } = true;
+    public string FarbeWarnung { get; set; } = "#FF7A4D";
+
     // true = Mausklicks gehen durch das Overlay hindurch ins Spiel
     public bool KlicksDurchlassen { get; set; } = false;
 

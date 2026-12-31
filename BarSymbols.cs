@@ -7,8 +7,11 @@ using System.Windows.Media.Imaging;
 
 namespace Architect;
 
-/// <summary>Eine Info in der Leiste. Picture ist ein Destiny-Symbol, ohne Bild gilt Icon aus der Symbolschrift.</summary>
-public record BarInfo(string Icon, string Text, Brush? Picture = null);
+/// <summary>
+/// Eine Info in der Leiste. Picture ist ein Destiny-Symbol, ohne Bild gilt Icon aus der Symbolschrift.
+/// Alarm zeigt sie in der Warnfarbe.
+/// </summary>
+public record BarInfo(string Icon, string Text, Brush? Picture = null, bool Alarm = false);
 
 /// <summary>
 /// Die Symbole der Leiste. Raid und Dungeon sind die Originale von Bungie. Sie werden einmal geladen und im Ordner

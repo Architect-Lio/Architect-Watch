@@ -203,6 +203,9 @@
                 <Setter TargetName="Picture" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="Glyph" Property="Visibility" Value="Visible" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding Alarm}" Value="True">
+                <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource WarnBrush}" />
+            </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
 

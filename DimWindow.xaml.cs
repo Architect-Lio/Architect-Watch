@@ -149,6 +149,12 @@ public partial class DimWindow : Window
     /// <summary>Null, solange DIM noch nichts gemeldet hat.</summary>
     public DimState? State { get; private set; }
 
+    /// <summary>Wann DIM zuletzt etwas gemeldet hat.</summary>
+    public DateTime StateTime { get; private set; }
+
+    /// <summary>True, wenn DIM in der App schon einmal benutzt wurde.</summary>
+    public static bool WasUsed => Directory.Exists(DataFolder);
+
     /// <summary>True, wenn das Overlay angepinnt ist. DIM liegt dann davor, solange man es benutzt.</summary>
     public bool KeepInFront { get; set; }
 
@@ -321,6 +327,7 @@ public partial class DimWindow : Window
             {
                 if (data.TryGetProperty("character", out var character))
                     CurrentClass = character.GetProperty("class").GetInt32();
+                StateTime = DateTime.UtcNow;
                 State = new DimState(
                     data.TryGetProperty("postmaster", out var post) ? post.GetProperty("total").GetInt32() : null,
                     data.TryGetProperty("vault", out var vault) ? vault.GetProperty("vault").GetInt32() : null,

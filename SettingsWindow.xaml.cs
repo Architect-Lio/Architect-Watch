@@ -47,7 +47,7 @@ public partial class SettingsWindow : Window
     private IEnumerable<RadioButton> Sides => BarSides.Children.Cast<RadioButton>();
     private IEnumerable<ToggleButton> Infos => BarInfos.Children.Cast<ToggleButton>();
     private IEnumerable<HotkeyField> HotkeyFields => Keys.Children.OfType<HotkeyField>();
-    private ColorField[] Colors => [BackgroundColor, FrameColor, TextColor, ClockColor, RunningColor, PausedColor, BarColor];
+    private ColorField[] Colors => [BackgroundColor, FrameColor, TextColor, ClockColor, RunningColor, PausedColor, BarColor, WarnColor];
 
     // ---------- Reiter ----------
 
@@ -93,6 +93,9 @@ public partial class SettingsWindow : Window
                 OffsetXBox.Text = settings.LeisteVersatzX.ToString();
                 OffsetYBox.Text = settings.LeisteVersatzY.ToString();
                 foreach (var info in Infos) info.IsChecked = settings.LeisteInfos.Contains((string)info.Tag);
+                PostBox.IsChecked = settings.PostWarnung;
+                PostLimitBox.Text = settings.PostWarnungAb.ToString();
+                PulseBox.IsChecked = settings.PostWarnungPulsiert;
                 break;
             case TabLook:
                 BackgroundColor.Value = WithoutAlpha(settings.FarbeHintergrund);
@@ -102,6 +105,7 @@ public partial class SettingsWindow : Window
                 RunningColor.Value = Short(settings.FarbeTimerAktiv);
                 PausedColor.Value = Short(settings.FarbeTimerPause);
                 BarColor.Value = WithoutAlpha(settings.BarColor);
+                WarnColor.Value = Short(settings.FarbeWarnung);
                 OpacitySlider.Value = Look.TryColor(settings.BarColor, out var bar) ? Math.Round(bar.A / 2.55) : 100;
                 break;
             case TabKeys:
@@ -143,6 +147,10 @@ public partial class SettingsWindow : Window
         settings.LeisteVersatzY = Offset(OffsetYBox);
         settings.LeisteInfos = Infos.Where(i => i.IsChecked == true).Select(i => (string)i.Tag).ToList();
 
+        settings.PostWarnung = PostBox.IsChecked == true;
+        if (int.TryParse(PostLimitBox.Text, out var limit)) settings.PostWarnungAb = Math.Clamp(limit, 1, 21);
+        settings.PostWarnungPulsiert = PulseBox.IsChecked == true;
+
         // Zuerst die Leiste, weil sie ohne eigene Farbe die Farbe des Hintergrunds hat
         if (Look.TryColor(BarColor.Value, out var bar))
         {
@@ -155,6 +163,7 @@ public partial class SettingsWindow : Window
         if (ClockColor.IsValid) settings.FarbeUhr = ClockColor.Value;
         if (RunningColor.IsValid) settings.FarbeTimerAktiv = RunningColor.Value;
         if (PausedColor.IsValid) settings.FarbeTimerPause = PausedColor.Value;
+        if (WarnColor.IsValid) settings.FarbeWarnung = WarnColor.Value;
 
         settings.TasteStartStopp = TimerKey.Value;
         settings.TasteReset = ResetKey.Value;
@@ -321,6 +330,11 @@ public partial class SettingsWindow : Window
         {
             if (box.Text.Trim().Length == 0 || int.TryParse(box.Text, out _)) continue; // leer = 0
             ShowError(TabBar, box, "Der Versatz muss eine ganze Zahl sein, zum Beispiel 20 oder -15.");
+            return;
+        }
+        if (!int.TryParse(PostLimitBox.Text, out var limit) || limit is < 1 or > 21)
+        {
+            ShowError(TabBar, PostLimitBox, "Die Warnung der Poststelle braucht eine Zahl von 1 bis 21.");
             return;
         }
         if (Colors.FirstOrDefault(c => !c.IsValid) is { } color)
