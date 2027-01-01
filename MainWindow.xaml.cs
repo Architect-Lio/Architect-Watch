@@ -70,6 +70,11 @@ public partial class MainWindow : Window
     private Message? _lastError;
     private Message? _notice;
     private DateTime _noticeUntil;
+    private Message? _achievement;
+    private DateTime _achievementUntil;
+    private readonly Achievements _achievements;
+    private StatsWindow? _statsWindow;
+    private bool _checkingAchievements;
     private bool _refreshing;
     private bool _polling;
     private bool _clicksHotkeyWorks;
@@ -85,6 +90,7 @@ public partial class MainWindow : Window
         if (updateFailed) _lastError = _updateError = new Message("UpdateFailed");
         _bar = new BarWindow(); // erst hier, sonst gilt die Leiste als Hauptfenster
         _fireteam = new Fireteam(_tracker, _apiKey);
+        _achievements = new Achievements(_tracker, _apiKey);
         _fireteam.Changed += ShowFireteam;
         _clock.Tick += (_, _) => UpdateClock();
         _trackerTimer.Tick += async (_, _) => await RefreshTracker();
@@ -124,6 +130,7 @@ public partial class MainWindow : Window
         Texts.Changed += ShowTexts;
         Closed += (_, _) =>
         {
+            _statsWindow?.Close();
             Texts.Changed -= ShowTexts;
             SystemEvents.DisplaySettingsChanged -= Display_Changed;
             UnregisterHotkeys();
@@ -191,6 +198,8 @@ public partial class MainWindow : Window
         ResetRow.Visibility = Visible(_settings.ResetAnzeigen);
         TrackerCard.Visibility = Visible(_settings.TrackerAnzeigen || _settings.ResetAnzeigen);
         DimButton.Visibility = Visible(_settings.DimAnzeigen);
+        StatsButton.Visibility = Visible(_settings.ErfolgeAnzeigen);
+        if (!_settings.ErfolgeAnzeigen) _statsWindow?.Close();
         _scale = _settings.OverlayScale;
         PlaceOverlay();
         RaidsToday.Text = RaidsWeek.Text = DungeonsToday.Text = DungeonsWeek.Text = "–";
@@ -199,6 +208,7 @@ public partial class MainWindow : Window
         _trackerTimer.IsEnabled = NeedsTracker;
         _stats = null;
         WatchActivity();
+        CheckAchievements(afterRun: false);
         RegisterHotkeys();
         ApplyClickThrough();
         ApplyPin();
@@ -504,7 +514,55 @@ public partial class MainWindow : Window
         }
         if (!finished) return;
         _fireteam.Forget();
+        CheckAchievements(afterRun: true);
         await RefreshTracker();
+    }
+
+    // ---------- Erfolge ----------
+
+    /// <summary>
+    /// Fragt nur nach einem geschafften Run und einmal für jeden neuen Spieler. Dann ist bekannt, was schon vorher
+    /// erreicht war, und später wird nur wirklich Neues gemeldet.
+    /// </summary>
+    private async void CheckAchievements(bool afterRun)
+    {
+        var name = _settings.BungieName;
+        if (!_settings.ErfolgeAnzeigen || name.Length == 0 || _apiKey.Length == 0 || _checkingAchievements) return;
+        if (!afterRun && Achievements.IsKnown(name)) return;
+        _checkingAchievements = true;
+        var beatBest = afterRun && _watcher?.BeatBest == true;
+        try
+        {
+            await Task.Delay(AchievementDelay); // Bungie zählt einen Run nicht sofort mit
+            if (!_settings.ErfolgeAnzeigen || name != _settings.BungieName) return;
+            var (_, fresh) = await _achievements.UpdateAsync(name, CancellationToken.None, beatBest);
+            if (!afterRun || !_settings.ErfolgeMelden || fresh.Count == 0) return;
+            _achievement = fresh.Count == 1
+                ? new Message("BadgeNew", new Message(fresh[0].Key, fresh[0].Target)) : new Message("BadgesNew", fresh.Count);
+            _achievementUntil = DateTime.Now.AddSeconds(15);
+        }
+        catch (Exception)
+        {
+            // Nicht so wichtig, dass es eine Meldung braucht. Im Fenster steht der Grund.
+        }
+        finally
+        {
+            _checkingAchievements = false;
+        }
+    }
+
+    private static readonly TimeSpan AchievementDelay = TimeSpan.FromMinutes(1);
+
+    private void OpenStats_Click(object sender, RoutedEventArgs e)
+    {
+        if (_statsWindow != null)
+        {
+            _statsWindow.Activate();
+            return;
+        }
+        _statsWindow = new StatsWindow(() => _settings, _achievements);
+        _statsWindow.Closed += (_, _) => _statsWindow = null;
+        _statsWindow.Show();
     }
 
     private void ShowFireteam()
@@ -963,6 +1021,7 @@ public partial class MainWindow : Window
         if (BarShows("Uhr")) infos.Add(new(BarSymbols.Clock, Texts.Time(DateTime.Now, seconds: false) + Texts.HalfOfDay(DateTime.Now)));
         // Mit Profilen kommt die Meldung immer, sie ist die Antwort auf einen Tastendruck.
         if ((BarShows("Loadout") || _settings is { LeisteAnzeigen: true, LeisteProfile: true }) && _notice != null && DateTime.Now < _noticeUntil) infos.Add(new(BarSymbols.Notice, _notice.ToString()));
+        if (_achievement != null && DateTime.Now < _achievementUntil) infos.Add(new(Achievements.Icon, _achievement.ToString()));
         return infos;
     }
 

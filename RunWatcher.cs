@@ -77,6 +77,9 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
         if ((_current ?? _finished ?? _done?.Activity) is { } shown) await tracker.LoadNameAsync(shown, apiKey);
     }
 
+    /// <summary>True, wenn der letzte Run eine bekannte Bestzeit unterboten hat.</summary>
+    public bool BeatBest => _done is { } done && _best != null && IsNewBest(done.Run);
+
     /// <summary>True, wenn es weder einen laufenden Run noch ein Ergebnis gibt.</summary>
     public bool IsIdle => _current == null && _finished == null && _done == null;
 

@@ -46,6 +46,9 @@ public class OverlaySettings
     public bool DimAnzeigen { get; set; } = true;
     public bool DimSparsam { get; set; } = false; // DIM auch dann beenden, wenn Loadout-Hotkeys vergeben sind
 
+    public bool ErfolgeAnzeigen { get; set; } = true;
+    public bool ErfolgeMelden { get; set; } = true; // neue Erfolge kurz in der Leiste zeigen
+
     // Schmale Leiste für das Spiel. LeisteSeite: Links, Mitte oder Rechts
     public bool LeisteAnzeigen { get; set; } = true;
     public bool LeisteNurImSpiel { get; set; } = false;

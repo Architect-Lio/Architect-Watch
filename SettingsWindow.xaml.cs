@@ -138,6 +138,7 @@ public partial class SettingsWindow : Window
                 ResetBox.IsChecked = settings.ResetAnzeigen;
                 DimBox.IsChecked = settings.DimAnzeigen;
                 DimSavingBox.IsChecked = settings.DimSparsam;
+                AchievementsBox.IsChecked = settings.ErfolgeAnzeigen;
                 ClicksBox.IsChecked = settings.KlicksDurchlassen;
 
                 break;
@@ -200,6 +201,7 @@ public partial class SettingsWindow : Window
         settings.ResetAnzeigen = ResetBox.IsChecked == true;
         settings.DimAnzeigen = DimBox.IsChecked == true;
         settings.DimSparsam = DimSavingBox.IsChecked == true;
+        settings.ErfolgeAnzeigen = AchievementsBox.IsChecked == true;
         settings.KlicksDurchlassen = ClicksBox.IsChecked == true;
 
         settings.LeisteAnzeigen = BarBox.IsChecked == true;

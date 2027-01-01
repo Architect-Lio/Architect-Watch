@@ -258,4 +258,27 @@
   <data name="ProfileRun" xml:space="preserve"><value>Raid and dungeon</value></data>
   <data name="ProfileOrbit" xml:space="preserve"><value>Orbit and Tower</value></data>
   <data name="ProfileOther" xml:space="preserve"><value>Other</value></data>
+  <data name="TitleStats" xml:space="preserve"><value>Architect – Achievements</value></data>
+  <data name="Achievements" xml:space="preserve"><value>Achievements</value></data>
+  <data name="AchievementsTip" xml:space="preserve"><value>Badges for your raids and dungeons, behind the certificate icon in the overlay. Bungie is only asked after a cleared run and when you open them.</value></data>
+  <data name="BadgeRaids" xml:space="preserve"><value>{0} raids cleared</value></data>
+  <data name="BadgeDungeons" xml:space="preserve"><value>{0} dungeons cleared</value></data>
+  <data name="BadgeSame" xml:space="preserve"><value>The same raid or dungeon {0} times</value></data>
+  <data name="BadgeRaidKinds" xml:space="preserve"><value>{0} different raids</value></data>
+  <data name="BadgeDungeonKinds" xml:space="preserve"><value>{0} different dungeons</value></data>
+  <data name="BadgeRaidAlive" xml:space="preserve"><value>Full raid without dying</value></data>
+  <data name="BadgeDungeonAlive" xml:space="preserve"><value>Full dungeon without dying</value></data>
+  <data name="BadgeRaidHour" xml:space="preserve"><value>Full raid in under an hour</value></data>
+  <data name="BadgeDay" xml:space="preserve"><value>{0} runs in one day</value></data>
+  <data name="BadgeEarned" xml:space="preserve"><value>Earned</value></data>
+  <data name="BadgeOpen" xml:space="preserve"><value>Not yet</value></data>
+  <data name="BadgeProgress" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="BadgeUnknown" xml:space="preserve"><value>Cannot be checked right now</value></data>
+  <data name="BadgeReports" xml:space="preserve"><value>Some could not be checked: stats.bungie.net cannot be reached, maybe an ad blocker blocks it.</value></data>
+  <data name="BadgeLoading" xml:space="preserve"><value>Loading …</value></data>
+  <data name="BadgeFailed" xml:space="preserve"><value>Achievements not loaded: {0}</value></data>
+  <data name="BadgeNotify" xml:space="preserve"><value>Announce new achievements in the in-game bar</value></data>
+  <data name="BadgeNew" xml:space="preserve"><value>Achievement: {0}</value></data>
+  <data name="BadgesNew" xml:space="preserve"><value>{0} new achievements</value></data>
+  <data name="BadgeBest" xml:space="preserve"><value>Beat your own best time</value></data>
 </root>

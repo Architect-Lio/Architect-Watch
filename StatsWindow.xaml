@@ -1,0 +1,73 @@
+<Window x:Class="Architect.StatsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Architect"
+        Title="{local:Text TitleStats}" Style="{StaticResource PanelWindow}" Topmost="False"
+        Width="620" Height="600" WindowStartupLocation="CenterScreen"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf" />
+    </Window.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <Grid Margin="12">
+            <DockPanel x:Name="BadgePage">
+                <Border DockPanel.Dock="Top" Style="{StaticResource Card}">
+                    <DockPanel>
+                        <TextBlock x:Name="BadgeCount" DockPanel.Dock="Right" FontSize="20" VerticalAlignment="Center" />
+                        <TextBlock Text="{local:Text Achievements}" FontSize="20" />
+                    </DockPanel>
+                </Border>
+                <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock x:Name="BadgeStatus" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="4,0,4,2" MinHeight="16" />
+                    <CheckBox x:Name="NotifyBox" Style="{StaticResource Toggle}" Content="{local:Text BadgeNotify}" Margin="4,0" Click="Notify_Click" />
+                </StackPanel>
+                <Border Style="{StaticResource Card}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="BadgeList" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,5,12,5" Opacity="{Binding Opacity}">
+                                        <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="17" Background="{StaticResource PillBrush}" Margin="0,0,10,0">
+                                            <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontSize="13" />
+                                            <!-- Fortschritt, solange das Abzeichen offen ist -->
+                                            <Border Height="4" CornerRadius="2" Background="{StaticResource PillBrush}" Margin="0,4,0,2"
+                                                    Visibility="{Binding ShowsProgress, Converter={StaticResource ShowIf}}">
+                                                <Border CornerRadius="2" Background="{DynamicResource TextBrush}" RenderTransformOrigin="0,0.5">
+                                                    <Border.RenderTransform>
+                                                        <ScaleTransform ScaleX="{Binding Progress, Mode=OneWay}" />
+                                                    </Border.RenderTransform>
+                                                </Border>
+                                            </Border>
+                                            <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+            </DockPanel>
+        </Grid>
+
+        <Border Grid.Column="1" Style="{StaticResource SideBar}">
+            <StackPanel>
+                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="{local:Text Close}"
+                        AutomationProperties.Name="{local:Text Close}" Click="Close_Click" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

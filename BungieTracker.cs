@@ -25,6 +25,12 @@ public record PlayerStatus(bool Known, CurrentActivity? Activity, DateTimeOffset
     public PlayMode Mode { get; init; } = PlayMode.Orbit;
 }
 
+/// <summary>Ein geschaffter Run aus dem Verlauf. FromStart ist false, wenn der Spieler erst später dazukam.</summary>
+public record PastRun(uint Hash, string Instance, DateTimeOffset Start, TimeSpan Duration, int Deaths, bool FromStart);
+
+/// <summary>Geschaffte Runs eines Spielers. Seen zählt auch abgebrochene. Cut heißt, dass es noch ältere gibt.</summary>
+public record PastRuns(List<PastRun> Clears, int Seen, bool Cut);
+
 /// <summary>
 /// Ergebnis eines beendeten Runs. FromBeginning ist false, wenn an einem Checkpoint gestartet wurde, und null, wenn
 /// der Bericht dazu nicht erreichbar ist.
@@ -35,6 +41,9 @@ public record RunResult(bool Completed, TimeSpan Duration, bool? FromBeginning);
 public class BungieException(int code, string message) : HttpRequestException(message)
 {
     public int Code => code;
+
+    /// <summary>Bungie bittet um eine Pause.</summary>
+    public bool Throttled { get; init; }
 
     public bool IsMaintenance => code == 5; // SystemDisabled
 
@@ -57,6 +66,8 @@ public class BungieTracker(HttpClient http)
     private readonly Dictionary<(uint Hash, string Language), string> _activityNames = [];
     private readonly Dictionary<string, bool> _fromBeginning = []; // ändert sich nie, also nur einmal fragen
     private ActivityVariants? _variants;
+    private DateTimeOffset _pausedUntil;
+    private const int MaxPause = 30; // Sekunden
 
     // ---------- Zähler ----------
 
@@ -185,19 +196,19 @@ public class BungieTracker(HttpClient http)
     /// Nur der Bericht zum Run verrät das. Er liegt auf einem eigenen Server, den manche Werbeblocker wegen seines
     /// Namens sperren. Dann gibt es eine TextException.
     /// </summary>
-    private async Task<bool> StartedFromBeginning(string instanceId, string apiKey)
+    private async Task<bool> StartedFromBeginning(string instanceId, string apiKey, CancellationToken cancel = default)
     {
         if (_fromBeginning.TryGetValue(instanceId, out var known)) return known;
         JsonElement report;
         try
         {
-            report = await Send(HttpMethod.Get, $"{ReportRoot}{instanceId}/", apiKey);
+            report = await Send(HttpMethod.Get, $"{ReportRoot}{instanceId}/", apiKey, cancel: cancel);
         }
         catch (BungieException)
         {
             return false; // zu diesem Run gibt es keinen Bericht
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException && !cancel.IsCancellationRequested)
         {
             throw new TextException("ErrorReports");
         }
@@ -223,10 +234,22 @@ public class BungieTracker(HttpClient http)
     /// <summary>Alle Schwierigkeitsgrade derselben Aktivität und ihr gemeinsamer Name.</summary>
     public async Task<(string Name, HashSet<uint> Hashes)> GetVariantsAsync(uint hash, string apiKey)
     {
-        _variants ??= await ActivityVariants.LoadAsync(async path => path.StartsWith("/common/")
+        return (await LoadVariants("de", apiKey)).Of(hash);
+    }
+
+    /// <summary>Alle Raids und Dungeons mit Namen in der gewählten Sprache.</summary>
+    public async Task<List<ActivityGroup>> GetGroupsAsync(string apiKey)
+    {
+        var language = Texts.Code;
+        return (await LoadVariants(language, apiKey)).Groups(language);
+    }
+
+    private async Task<ActivityVariants> LoadVariants(string language, string apiKey)
+    {
+        if (_variants?.Titles.ContainsKey(language) == true) return _variants;
+        return _variants = await ActivityVariants.LoadAsync(async path => path.StartsWith("/common/")
             ? await http.GetByteArrayAsync("https://www.bungie.net" + path) : throw new FormatException("Unerwartete Adresse."),
-            await Send(HttpMethod.Get, "https://www.bungie.net/Platform/Destiny2/Manifest/", apiKey));
-        return _variants.Of(hash);
+            await Send(HttpMethod.Get, "https://www.bungie.net/Platform/Destiny2/Manifest/", apiKey), language);
     }
 
     /// <summary>Wie oft der Spieler eine dieser Aktivitäten geschafft hat, auch mit inzwischen gelöschten Charakteren.</summary>
@@ -238,17 +261,85 @@ public class BungieTracker(HttpClient http)
             .Select(p => (int?)p.GetProperty("membershipType").GetInt32()).FirstOrDefault()
             ?? throw new TextException("ErrorPlayer");
 
-        var account = await Send(HttpMethod.Get, $"{type}/Account/{playerId}/Stats/?groups=General", apiKey);
-        var clears = 0;
-        foreach (var character in account.GetProperty("characters").EnumerateArray())
+        return (await ClearCounts(type, playerId, apiKey, default)).Where(c => hashes.Contains(c.Key)).Sum(c => c.Value);
+    }
+
+    /// <summary>Abschlüsse je Aktivität, auch ab Checkpoint und mit gelöschten Charakteren.</summary>
+    public async Task<Dictionary<uint, int>> GetClearCountsAsync(string bungieName, string apiKey, CancellationToken cancel)
+    {
+        var (type, id) = await FindPlayer(bungieName, apiKey, cancel);
+        return await ClearCounts(type, id, apiKey, cancel);
+    }
+
+    private async Task<Dictionary<uint, int>> ClearCounts(int type, string playerId, string apiKey, CancellationToken cancel)
+    {
+        var clears = new Dictionary<uint, int>();
+        foreach (var id in await AllCharacters(type, playerId, apiKey, cancel))
         {
-            var id = character.GetProperty("characterId").GetString();
-            var stats = await Send(HttpMethod.Get, $"{type}/Account/{playerId}/Character/{id}/Stats/AggregateActivityStats/", apiKey);
+            var stats = await Send(HttpMethod.Get, $"{type}/Account/{playerId}/Character/{id}/Stats/AggregateActivityStats/", apiKey, cancel: cancel);
             if (!stats.TryGetProperty("activities", out var activities)) continue; // Charakter ohne Aktivitäten
-            clears += activities.EnumerateArray().Where(a => hashes.Contains(a.GetProperty("activityHash").GetUInt32()))
-                .Sum(a => (int)Value(a, "activityCompletions"));
+            foreach (var activity in activities.EnumerateArray())
+                if ((int)Value(activity, "activityCompletions") is > 0 and var count)
+                {
+                    var hash = activity.GetProperty("activityHash").GetUInt32();
+                    clears[hash] = clears.GetValueOrDefault(hash) + count;
+                }
         }
         return clears;
+    }
+
+    /// <summary>Auch gelöschte Charaktere.</summary>
+    private async Task<List<string>> AllCharacters(int type, string playerId, string apiKey, CancellationToken cancel)
+    {
+        var account = await Send(HttpMethod.Get, $"{type}/Account/{playerId}/Stats/?groups=General", apiKey, cancel: cancel);
+        return account.GetProperty("characters").EnumerateArray().Select(c => c.GetProperty("characterId").GetString()!).ToList();
+    }
+
+    // ---------- Ganzer Verlauf für Erfolge und Rangliste ----------
+
+    private const int LargePage = 250; // mehr liefert Bungie nicht auf einmal
+    private const int MaxPages = 6; // je Charakter
+
+    /// <summary>Geschaffte Runs eines Modus. withDeleted nimmt auch gelöschte Charaktere dazu, die Bestzeit zählt sie nicht.</summary>
+    public async Task<PastRuns> GetPastRunsAsync(string bungieName, string apiKey, int mode, bool withDeleted, CancellationToken cancel)
+    {
+        var (type, id) = await FindPlayer(bungieName, apiKey, cancel);
+        var characters = withDeleted ? await AllCharacters(type, id, apiKey, cancel) : await Characters(type, id, apiKey, cancel);
+        var clears = new Dictionary<string, PastRun>();
+        var (seen, cut) = (0, false);
+        foreach (var character in characters)
+            for (var page = 0; ; page++)
+            {
+                if (page == MaxPages)
+                {
+                    cut = true;
+                    break;
+                }
+                var history = await Send(HttpMethod.Get,
+                    $"{type}/Account/{id}/Character/{character}/Stats/Activities/?mode={mode}&count={LargePage}&page={page}", apiKey, cancel: cancel);
+                if (!history.TryGetProperty("activities", out var activities)) break;
+                seen += activities.GetArrayLength();
+                foreach (var run in activities.EnumerateArray().Where(IsCompleted))
+                    clears[InstanceId(run)] = new PastRun(run.GetProperty("activityDetails").GetProperty("directorActivityHash").GetUInt32(),
+                        InstanceId(run), Period(run), TimeSpan.FromSeconds(Seconds(run)), (int)Value(run, "deaths"), Value(run, "startSeconds") <= 60);
+                if (activities.GetArrayLength() < LargePage) break;
+            }
+        return new PastRuns([.. clears.Values], seen, cut);
+    }
+
+    /// <summary>
+    /// Der erste Run der Liste, der nicht ab einem Checkpoint gestartet wurde. Null, wenn es keinen gibt. Complete ist
+    /// false, wenn nach zu vielen Prüfungen abgebrochen wurde. Löst eine TextException aus, wenn die Berichte fehlen.
+    /// </summary>
+    public async Task<(PastRun? Run, bool Complete)> FirstFromBeginningAsync(IEnumerable<PastRun> runs, string apiKey, CancellationToken cancel)
+    {
+        var count = 0;
+        foreach (var run in runs)
+        {
+            if (count++ == MaxReports) return (null, false);
+            if (await StartedFromBeginning(run.Instance, apiKey, cancel)) return (run, true);
+        }
+        return (null, true);
     }
 
     /// <summary>Das Originalsymbol für Raid oder Dungeon als PNG.</summary>
@@ -272,13 +363,13 @@ public class BungieTracker(HttpClient http)
         return (bungieName[..split], code);
     }
 
-    private async Task<(int Type, string Id)> FindPlayer(string bungieName, string apiKey)
+    private async Task<(int Type, string Id)> FindPlayer(string bungieName, string apiKey, CancellationToken cancel = default)
     {
         if (_players.TryGetValue(bungieName, out var known)) return known;
 
         var (name, code) = ParseName(bungieName);
         var players = await Send(HttpMethod.Post, "SearchDestinyPlayerByBungieName/-1/", apiKey,
-            new { displayName = name, displayNameCode = code });
+            new { displayName = name, displayNameCode = code }, cancel);
         foreach (var player in players.EnumerateArray())
         {
             // Bei Cross-Save zählt nur das Konto, auf das umgeleitet wird.
@@ -294,16 +385,12 @@ public class BungieTracker(HttpClient http)
     private async IAsyncEnumerable<JsonElement> History(string bungieName, string apiKey, int mode, DateTimeOffset since)
     {
         var (type, id) = await FindPlayer(bungieName, apiKey);
-        var profile = await Send(HttpMethod.Get, $"{type}/Profile/{id}/?components=200", apiKey);
-        if (!profile.GetProperty("characters").TryGetProperty("data", out var characters))
-            throw new TextException("ErrorPrivate");
-
-        foreach (var character in characters.EnumerateObject())
+        foreach (var character in await Characters(type, id, apiKey, default))
         {
             for (var page = 0; ; page++)
             {
                 var history = await Send(HttpMethod.Get,
-                    $"{type}/Account/{id}/Character/{character.Name}/Stats/Activities/?mode={mode}&count={PageSize}&page={page}",
+                    $"{type}/Account/{id}/Character/{character}/Stats/Activities/?mode={mode}&count={PageSize}&page={page}",
                     apiKey);
                 if (!history.TryGetProperty("activities", out var activities)) break;
 
@@ -316,6 +403,14 @@ public class BungieTracker(HttpClient http)
                 if (reachedOld || activities.GetArrayLength() < PageSize) break;
             }
         }
+    }
+
+    private async Task<List<string>> Characters(int type, string id, string apiKey, CancellationToken cancel)
+    {
+        var profile = await Send(HttpMethod.Get, $"{type}/Profile/{id}/?components=200", apiKey, cancel: cancel);
+        if (!profile.GetProperty("characters").TryGetProperty("data", out var characters))
+            throw new TextException("ErrorPrivate");
+        return characters.EnumerateObject().Select(c => c.Name).ToList();
     }
 
     private static DateTimeOffset Period(JsonElement run) => run.GetProperty("period").GetDateTimeOffset();
@@ -338,25 +433,45 @@ public class BungieTracker(HttpClient http)
     private static double Value(JsonElement run, string name) =>
         run.GetProperty("values").GetProperty(name).GetProperty("basic").GetProperty("value").GetDouble();
 
-    private async Task<JsonElement> Send(HttpMethod method, string path, string apiKey, object? body = null)
+    /// <summary>Hält die Pausen ein, um die Bungie bittet. Kam deshalb keine Antwort, wird danach einmal neu gefragt.</summary>
+    private async Task<JsonElement> Send(HttpMethod method, string path, string apiKey, object? body = null, CancellationToken cancel = default)
+    {
+        for (var retry = false; ; retry = true)
+        {
+            var pause = _pausedUntil - DateTimeOffset.UtcNow;
+            if (pause > TimeSpan.Zero) await Task.Delay(pause, cancel);
+            try
+            {
+                return await SendOnce(method, path, apiKey, body, cancel);
+            }
+            catch (BungieException ex) when (ex.Throttled && !retry)
+            {
+                // _pausedUntil steht jetzt in der Zukunft
+            }
+        }
+    }
+
+    private async Task<JsonElement> SendOnce(HttpMethod method, string path, string apiKey, object? body, CancellationToken cancel)
     {
         var url = path.StartsWith("https://") ? path : Root + path;
         using var request = new HttpRequestMessage(method, url);
         request.Headers.Add("X-API-Key", apiKey);
         if (body != null) request.Content = JsonContent.Create(body);
 
-        using var response = await http.SendAsync(request);
+        using var response = await http.SendAsync(request, cancel);
         JsonElement json;
         try
         {
-            json = await response.Content.ReadFromJsonAsync<JsonElement>();
+            json = await response.Content.ReadFromJsonAsync<JsonElement>(cancel);
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException)
         {
             throw new HttpRequestException(null, null, response.StatusCode); // zum Beispiel eine HTML-Seite
         }
+        var wait = json.TryGetProperty("ThrottleSeconds", out var throttle) ? throttle.GetInt32() : 0;
+        if (wait > 0) _pausedUntil = DateTimeOffset.UtcNow.AddSeconds(Math.Min(wait, MaxPause));
         if (json.GetProperty("ErrorCode").GetInt32() != 1)
-            throw new BungieException(json.GetProperty("ErrorCode").GetInt32(), json.GetProperty("Message").GetString() ?? "");
+            throw new BungieException(json.GetProperty("ErrorCode").GetInt32(), json.GetProperty("Message").GetString() ?? "") { Throttled = wait > 0 };
         return json.GetProperty("Response");
     }
 }

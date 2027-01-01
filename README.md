@@ -24,6 +24,7 @@ The pictures show the app with sample data.
   If you like, the bar shows different info in raids, in orbit and everywhere else.
 - **DIM:** Destiny Item Manager in its own window, plus hotkeys to equip loadouts. Changing loadouts only works in orbit or in social spaces like the Tower, Bungie does not allow it in activities.
 - **Class designs:** the colors can follow your class: Titan, Hunter or Warlock. You can change each design, and your own colors stay saved.
+- **Achievements:** badges for your raids and dungeons, for example 50 clears, ten different raids or a full raid without dying. New ones appear briefly in the bar. Only real Bungie data counts, and full runs must not start at a checkpoint.
 - **Your look:** the size of overlay and bar (75 to 200%), colors, keys and sounds are up to you. You see sizes and colors change right away.
 
 Every feature can be turned off in the settings (gear icon).

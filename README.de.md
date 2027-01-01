@@ -24,6 +24,7 @@ Die Bilder zeigen die App mit Beispieldaten.
   Auf Wunsch zeigt sie im Raid andere Infos als im Orbit und in übrigen Aktivitäten.
 - **DIM:** Destiny Item Manager in einem eigenen Fenster und Hotkeys zum Ausrüsten von Loadouts. Das Wechseln geht nur im Orbit oder in sozialen Bereichen wie dem Turm, in Aktivitäten lässt Bungie es nicht zu.
 - **Klassen-Designs:** Die Farben können mit deiner Klasse wechseln: Titan, Jäger oder Warlock. Jedes Design lässt sich anpassen, und deine eigenen Farben bleiben gespeichert.
+- **Erfolge:** Abzeichen für deine Raids und Dungeons, zum Beispiel für 50 Abschlüsse, zehn verschiedene Raids oder einen ganzen Raid ohne Tod. Neue erscheinen kurz in der Leiste. Es zählen nur echte Daten von Bungie, und ganze Runs dürfen nicht an einem Checkpoint beginnen.
 - **Dein Aussehen:** Die Größe von Overlay und Leiste (75 bis 200 %), Farben, Tasten und Sounds stellst du selbst ein. Größe und Farben siehst du dabei sofort.
 
 Jede Funktion lässt sich in den Einstellungen (Zahnrad) abschalten.
