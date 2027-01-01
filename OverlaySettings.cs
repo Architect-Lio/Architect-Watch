@@ -44,6 +44,10 @@ public class OverlaySettings
     // Zusätzliche Infos: Uhr, Heute, Reset, Post, Tresor, Power, Loadout
     public List<string> LeisteInfos { get; set; } = ["Uhr", "Heute", "Loadout"];
 
+    // Größe in Prozent, 75 bis 200
+    public int OverlayGroesse { get; set; } = 100;
+    public int LeisteGroesse { get; set; } = 100;
+
     // true = das Overlay bleibt vor allen anderen Fenstern (Stecknadel)
     public bool Angepinnt { get; set; } = false;
 
@@ -97,6 +101,14 @@ public class OverlaySettings
 
     [JsonIgnore]
     public string BarColor => FarbeLeiste.Length > 0 ? FarbeLeiste : FarbeHintergrund;
+
+    public const int MinSize = 75, MaxSize = 200;
+
+    [JsonIgnore]
+    public double OverlayScale => Math.Clamp(OverlayGroesse, MinSize, MaxSize) / 100.0;
+
+    [JsonIgnore]
+    public double BarScale => Math.Clamp(LeisteGroesse, MinSize, MaxSize) / 100.0;
 
     public OverlaySettings Clone() => JsonSerializer.Deserialize<OverlaySettings>(JsonSerializer.Serialize(this, Options), Options)!;
 

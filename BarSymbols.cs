@@ -32,21 +32,38 @@ public static class BarSymbols
     private const string DungeonSpare = "\uE72E";
 
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "Symbole");
-    private static readonly Dictionary<int, Brush> Pictures = [];
+    private static readonly Dictionary<int, BitmapSource> Pictures = [];
+    private static readonly Dictionary<(int Mode, int Size), Brush> Brushes = [];
+    private const int SmallPicture = 48;
+    private static int _pictureSize = SmallPicture;
     private static bool _loading;
 
     public static BarInfo Raid(string text) => ForMode(BungieTracker.RaidMode, text);
 
     public static BarInfo Dungeon(string text) => ForMode(BungieTracker.DungeonMode, text);
 
-    public static BarInfo ForMode(int mode, string text) =>
-        new(mode == BungieTracker.RaidMode ? RaidSpare : DungeonSpare, text, Pictures.GetValueOrDefault(mode));
+    public static BarInfo ForMode(int mode, string text) => ForMode(mode, text, _pictureSize);
 
-    /// <summary>Die Symbole zu einem Namen aus LeisteInfos.</summary>
+    private static BarInfo ForMode(int mode, string text, int size) =>
+        new(mode == BungieTracker.RaidMode ? RaidSpare : DungeonSpare, text, Picture(mode, size));
+
+    /// <summary>Wählt die Bilder passend zur Größe der Leiste, damit sie vergrößert scharf bleiben.</summary>
+    public static void SetScale(double scale) => _pictureSize = scale switch { <= 1.5 => SmallPicture, <= 2.5 => 96, _ => 144 };
+
+    private static Brush? Picture(int mode, int size)
+    {
+        if (!Pictures.TryGetValue(mode, out var bitmap)) return null;
+        if (Brushes.TryGetValue((mode, size), out var known)) return known;
+        var brush = new ImageBrush(Shrink(bitmap, size)) { Stretch = Stretch.Uniform };
+        brush.Freeze();
+        return Brushes[(mode, size)] = brush;
+    }
+
+    /// <summary>Die Symbole zu einem Namen aus LeisteInfos, klein für die Einstellungen.</summary>
     public static List<BarInfo> For(string info) => info switch
     {
         "Uhr" => [new(Clock, "")],
-        "Heute" => [Raid(""), Dungeon("")],
+        "Heute" => [ForMode(BungieTracker.RaidMode, "", SmallPicture), ForMode(BungieTracker.DungeonMode, "", SmallPicture)],
         "Reset" => [new(Reset, "")],
         "Post" => [new(Post, "")],
         "Tresor" => [new(Vault, "")],
@@ -73,7 +90,7 @@ public static class BarSymbols
                 }
                 if (apiKey.Length == 0) continue;
                 var data = await tracker.GetModeIconAsync(mode, apiKey);
-                if (ToBrush(data) is not { } loaded) continue;
+                if (ToPicture(data) is not { } loaded) continue;
                 Pictures[mode] = loaded;
                 Directory.CreateDirectory(Folder);
                 await File.WriteAllBytesAsync(file, data);
@@ -90,11 +107,11 @@ public static class BarSymbols
         }
     }
 
-    private static Brush? ReadFile(string file)
+    private static BitmapSource? ReadFile(string file)
     {
         try
         {
-            return File.Exists(file) ? ToBrush(File.ReadAllBytes(file)) : null;
+            return File.Exists(file) ? ToPicture(File.ReadAllBytes(file)) : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -102,19 +119,15 @@ public static class BarSymbols
         }
     }
 
-    /// <summary>Macht aus dem Bild eine Schablone ohne leeren Rand, damit es die Schriftfarbe annimmt. Null, wenn es kein Bild ist.</summary>
-    private static Brush? ToBrush(byte[] data)
+    /// <summary>Liest das Bild und schneidet den leeren Rand ab. Null, wenn es kein Bild ist.</summary>
+    private static BitmapSource? ToPicture(byte[] data)
     {
         try
         {
             var frame = BitmapFrame.Create(new MemoryStream(data), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
             var bitmap = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
             var area = VisibleArea(bitmap);
-            if (area.IsEmpty) return null;
-
-            var brush = new ImageBrush(Shrink(new CroppedBitmap(bitmap, area))) { Stretch = Stretch.Uniform };
-            brush.Freeze();
-            return brush;
+            return area.IsEmpty ? null : new CroppedBitmap(bitmap, area);
         }
         catch (Exception ex) when (ex is NotSupportedException or FormatException or IOException or ArgumentException
             or InvalidOperationException or OverflowException or System.Runtime.InteropServices.COMException)
@@ -123,10 +136,10 @@ public static class BarSymbols
         }
     }
 
-    /// <summary>Verkleinert auf 48 Pixel. Direkt auf Leistengröße gezeichnet würde das Bild körnig.</summary>
-    private static BitmapSource Shrink(BitmapSource bitmap)
+    /// <summary>Verkleinert auf knapp die doppelte Anzeigegröße. Direkt aus dem Original gezeichnet würde das Bild körnig.</summary>
+    private static BitmapSource Shrink(BitmapSource bitmap, int size)
     {
-        var scale = 48.0 / Math.Max(bitmap.PixelWidth, bitmap.PixelHeight);
+        var scale = Math.Min(1, (double)size / Math.Max(bitmap.PixelWidth, bitmap.PixelHeight));
         var width = Math.Max(1, (int)Math.Round(bitmap.PixelWidth * scale));
         var height = Math.Max(1, (int)Math.Round(bitmap.PixelHeight * scale));
         var visual = new DrawingVisual();

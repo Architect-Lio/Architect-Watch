@@ -19,6 +19,8 @@ public partial class BarWindow : Window
     private bool _onlyInGame;
     private int _offsetX;
     private int _offsetY;
+    private double _scale = 1;
+    private double _shownScale = 1;
     private IntPtr _lastForeground;
     private bool _gameInFront;
     private List<BarInfo> _infos = [];
@@ -32,8 +34,12 @@ public partial class BarWindow : Window
             SetWindowLong(handle, GwlExStyle,
                 GetWindowLong(handle, GwlExStyle) | WsExTransparent | WsExToolWindow | WsExNoActivate);
         };
+        Bar.SizeChanged += (_, _) => Fit();
         SizeChanged += (_, _) => Place();
     }
+
+    /// <summary>Zeigt die Leiste auch außerhalb des Spiels, solange die Einstellungen offen sind.</summary>
+    public bool Previewing { get; set; }
 
     public void Configure(OverlaySettings settings)
     {
@@ -60,19 +66,33 @@ public partial class BarWindow : Window
         Resources["WarnBrush"] = brush;
     }
 
-    /// <summary>Übernimmt Bildrand und Versatz.</summary>
+    /// <summary>Übernimmt Bildrand, Versatz und Größe.</summary>
     public void Move(OverlaySettings settings)
     {
         _bottom = settings.LeisteUnten;
         _side = settings.LeisteSeite;
         _offsetX = settings.LeisteVersatzX;
         _offsetY = settings.LeisteVersatzY;
+        _scale = settings.BarScale;
         // Am Rand nur die Ecken zur Bildschirmmitte hin abrunden, sonst alle
         var free = _offsetX != 0 || _offsetY != 0;
         Bar.CornerRadius = new CornerRadius(
             free || _bottom && _side != "Links" ? 10 : 0, free || _bottom && _side != "Rechts" ? 10 : 0,
             free || !_bottom && _side != "Rechts" ? 10 : 0, free || !_bottom && _side != "Links" ? 10 : 0);
+        Fit();
         Place();
+    }
+
+    /// <summary>Vergrößert die Leiste höchstens so weit, dass sie auf den Bildschirm passt.</summary>
+    public void Fit()
+    {
+        var screen = new Size(SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight);
+        var scale = Screens.Fit(_scale, Bar.RenderSize, screen);
+        BarSymbols.SetScale(scale * VisualTreeHelper.GetDpi(this).DpiScaleX);
+        if (Math.Abs(scale - _shownScale) < 0.001) return;
+        _shownScale = scale;
+        // LayoutTransform zeichnet die Schrift in der neuen Größe, statt das fertige Bild zu strecken
+        Bar.LayoutTransform = new ScaleTransform(scale, scale);
     }
 
     public void Update(string timer, Brush timerBrush, List<BarInfo> infos)
@@ -80,10 +100,10 @@ public partial class BarWindow : Window
         if (!infos.SequenceEqual(_infos)) InfoList.ItemsSource = _infos = infos;
         TimerText.Text = timer;
         TimerText.Foreground = TimerIcon.Foreground = timerBrush;
-        Opacity = !_onlyInGame || GameInFront() ? 1 : 0;
+        Opacity = !_onlyInGame || Previewing || GameInFront() ? 1 : 0;
     }
 
-    private void Place()
+    public void Place()
     {
         var left = _side switch
         {
@@ -95,15 +115,18 @@ public partial class BarWindow : Window
 
         // WPF rechnet unabhängig von der Skalierung, der Versatz ist in echten Pixeln.
         var dpi = VisualTreeHelper.GetDpi(this);
-        Left = Inside(left + _offsetX / dpi.DpiScaleX,
-            SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenWidth - ActualWidth);
-        Top = Inside(top + _offsetY / dpi.DpiScaleY,
-            SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenHeight - ActualHeight);
+        left += _offsetX / dpi.DpiScaleX;
+        top += _offsetY / dpi.DpiScaleY;
+        // Auch bei zu großem Versatz bleibt sie ganz im Bild. Auf einen anderen Bildschirm kommt sie erst, wenn sie
+        // mindestens zur Hälfte dort liegt.
+        var wanted = new Rect(left, top, ActualWidth, ActualHeight);
+        var screen = Screens.At(this, wanted);
+        var part = Rect.Intersect(screen, wanted);
+        if (part.IsEmpty || part.Width * part.Height < wanted.Width * wanted.Height / 2)
+            screen = new Rect(0, 0, SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight);
+        Left = Screens.Inside(left, ActualWidth, screen.Left, screen.Width);
+        Top = Screens.Inside(top, ActualHeight, screen.Top, screen.Height);
     }
-
-    /// <summary>Hält die Leiste auf den Bildschirmen, auch bei zu großem Versatz.</summary>
-    private static double Inside(double value, double start, double room) =>
-        Math.Max(start, Math.Min(value, start + room));
 
     /// <summary>Schaut nur nach, welches Programm im Vordergrund ist. Das Spiel selbst wird nicht berührt.</summary>
     private bool GameInFront()

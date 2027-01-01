@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Microsoft.Win32;
 
 namespace Architect;
 
@@ -58,6 +59,9 @@ public partial class MainWindow : Window
     private bool _refreshing;
     private bool _polling;
     private bool _clicksHotkeyWorks;
+    private Point? _home; // hier soll das Overlay stehen, auch wenn es gerade ein Stück hereingerückt ist
+    private double _scale = 1;
+    private double _shownScale = 1;
     private SolidColorBrush _timerRunning = Brushes.White;
     private SolidColorBrush _timerPaused = Brushes.White;
 
@@ -83,8 +87,8 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             LoadSettings();
-            Left = _settings.PositionLinks;
-            Top = _settings.PositionOben;
+            _home = new Point(_settings.PositionLinks, _settings.PositionOben);
+            PlaceOverlay();
             _clock.Start();
             _dimTimer.Start();
             StartDimInBackground();
@@ -93,7 +97,14 @@ public partial class MainWindow : Window
             if (StatusText.Text.Length > 0) return; // Fehlermeldung nicht überschreiben
             await RefreshAll();
         };
-        Closed += (_, _) => UnregisterHotkeys();
+        Panel.SizeChanged += (_, _) => PlaceOverlay();
+        StateChanged += (_, _) => PlaceOverlay();
+        SystemEvents.DisplaySettingsChanged += Display_Changed;
+        Closed += (_, _) =>
+        {
+            SystemEvents.DisplaySettingsChanged -= Display_Changed;
+            UnregisterHotkeys();
+        };
     }
 
     // ---------- Einstellungen ----------
@@ -124,6 +135,8 @@ public partial class MainWindow : Window
         ResetRow.Visibility = Visible(_settings.ResetAnzeigen);
         TrackerCard.Visibility = Visible(_settings.TrackerAnzeigen || _settings.ResetAnzeigen);
         DimButton.Visibility = Visible(_settings.DimAnzeigen);
+        _scale = _settings.OverlayScale;
+        PlaceOverlay();
         RaidsToday.Text = RaidsWeek.Text = DungeonsToday.Text = DungeonsWeek.Text = "–";
 
         _trackerTimer.Interval = TimeSpan.FromMinutes(Math.Clamp(_settings.TrackerMinuten, 2, 1440));
@@ -190,6 +203,32 @@ public partial class MainWindow : Window
         (_timerRunning, _timerPaused) = (Look.Brush(settings.FarbeTimerAktiv), Look.Brush(settings.FarbeTimerPause));
         UpdateClock();
     }
+
+    /// <summary>
+    /// Vergrößert das Overlay und hält es auf seinem Bildschirm. Ist dort zu wenig Platz, wird es kleiner als gewünscht.
+    /// </summary>
+    private void PlaceOverlay()
+    {
+        if (_home is not { } home || WindowState != WindowState.Normal) return;
+        var content = Panel.RenderSize; // Größe bei 100 %
+        var screen = Screens.At(this, new Rect(home, content));
+        var scale = Screens.Fit(_scale, content, screen.Size);
+        if (Math.Abs(scale - _shownScale) >= 0.001)
+        {
+            _shownScale = scale;
+            // LayoutTransform zeichnet die Schrift in der neuen Größe, statt das fertige Bild zu strecken
+            Panel.LayoutTransform = new ScaleTransform(scale, scale);
+        }
+        Left = Screens.Inside(home.X, content.Width * scale, screen.Left, screen.Width);
+        Top = Screens.Inside(home.Y, content.Height * scale, screen.Top, screen.Height);
+    }
+
+    private void Display_Changed(object? sender, EventArgs e) => Dispatcher.BeginInvoke(() =>
+    {
+        PlaceOverlay();
+        _bar.Fit();
+        _bar.Place();
+    });
 
     /// <summary>Schließt das Overlay, wenn Destiny 2 lief und zweimal hintereinander nicht mehr da ist.</summary>
     private void CloseWithGame()
@@ -436,7 +475,10 @@ public partial class MainWindow : Window
         var menu = new SettingsWindow(_settings);
         menu.Preview += Preview;
         UnregisterHotkeys(); // sonst löst das Drücken einer vergebenen Taste etwas aus
-        if (menu.ShowDialog() != true)
+        _bar.Previewing = true;
+        var save = menu.ShowDialog() == true;
+        _bar.Previewing = false;
+        if (!save)
         {
             EndPreview();
             return;
@@ -456,7 +498,7 @@ public partial class MainWindow : Window
         if (StatusText.Text.Length == 0) await RefreshAll(); // Fehlermeldung nicht überschreiben
     }
 
-    /// <summary>Zeigt Farben und Position, ohne sie zu speichern.</summary>
+    /// <summary>Zeigt Farben, Größe und Position, ohne sie zu speichern.</summary>
     private void Preview(OverlaySettings settings)
     {
         try
@@ -468,6 +510,8 @@ public partial class MainWindow : Window
             // In settings.json steht eine ungültige Farbe: beim Bisherigen bleiben
         }
         _bar.Move(settings);
+        _scale = settings.OverlayScale;
+        PlaceOverlay();
     }
 
     private void EndPreview()
@@ -757,7 +801,12 @@ public partial class MainWindow : Window
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        var before = new Point(Left, Top);
         DragMove();
+        if (new Point(Left, Top) == before) return; // nur geklickt
+        _home = new Point(Left, Top);
+        PlaceOverlay();
+        _home = new Point(Left, Top);
         try
         {
             OverlaySettings.Update(s => { s.PositionLinks = Left; s.PositionOben = Top; });

@@ -18,7 +18,7 @@ public partial class SettingsWindow : Window
     private readonly MediaPlayer _player = new();
     private bool _loading;
 
-    /// <summary>Farben oder Position der Leiste geändert, zum sofortigen Anzeigen.</summary>
+    /// <summary>Farben, Größe oder Position der Leiste geändert, zum sofortigen Anzeigen.</summary>
     public event Action<OverlaySettings>? Preview;
 
     public SettingsWindow(OverlaySettings settings)
@@ -100,6 +100,8 @@ public partial class SettingsWindow : Window
                 PulseBox.IsChecked = settings.PostWarnungPulsiert;
                 break;
             case TabLook:
+                OverlaySizeSlider.Value = settings.OverlayGroesse; // der Regler begrenzt selbst
+                BarSizeSlider.Value = settings.LeisteGroesse;
                 BackgroundColor.Value = WithoutAlpha(settings.FarbeHintergrund);
                 FrameColor.Value = Short(settings.FarbeRahmen);
                 TextColor.Value = Short(settings.FarbeText);
@@ -157,6 +159,9 @@ public partial class SettingsWindow : Window
         settings.PostWarnung = PostBox.IsChecked == true;
         if (int.TryParse(PostLimitBox.Text, out var limit)) settings.PostWarnungAb = Math.Clamp(limit, 1, 21);
         settings.PostWarnungPulsiert = PulseBox.IsChecked == true;
+
+        settings.OverlayGroesse = (int)Math.Round(OverlaySizeSlider.Value);
+        settings.LeisteGroesse = (int)Math.Round(BarSizeSlider.Value);
 
         // Zuerst die Leiste, weil sie ohne eigene Farbe die Farbe des Hintergrunds hat
         if (Look.TryColor(BarColor.Value, out var bar))
@@ -247,6 +252,12 @@ public partial class SettingsWindow : Window
 
     /// <summary>Lässt die Deckkraft weg, wenn die Farbe ganz deckend ist.</summary>
     private static string Short(string text) => Look.TryColor(text, out var color) && color.A < 255 ? text : WithoutAlpha(text);
+
+    private void Size_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        (sender == OverlaySizeSlider ? OverlaySizeText : BarSizeText).Text = $"{e.NewValue:0} %";
+        ShowPreview();
+    }
 
     private void Opacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
