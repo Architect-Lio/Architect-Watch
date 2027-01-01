@@ -72,6 +72,10 @@ public class OverlaySettings
     public List<string> LeisteInfosOrbit { get; set; } = ["Uhr", "Heute", "Reset", "Post", "Tresor"]; // auch soziale Bereiche
     public List<string> LeisteInfosSonst { get; set; } = ["Uhr", "Heute"];
 
+    // Einsatztrupp mit Abschlüssen an der Leiste, nur im Raid oder Dungeon
+    public bool LeisteTrupp { get; set; } = true;
+    public bool LeisteTruppKurz { get; set; } = false; // true = nur die ersten 60 Sekunden
+
     // Größe in Prozent, 75 bis 200
     public int OverlayGroesse { get; set; } = 100;
     public int LeisteGroesse { get; set; } = 100;

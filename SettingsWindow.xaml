@@ -131,6 +131,18 @@
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
+                    <CheckBox x:Name="BarTeamBox" Style="{StaticResource Toggle}" Content="{local:Text BarTeam}" ToolTip="{local:Text BarTeamTip}" />
+                    <DockPanel Margin="0,2,0,0">
+                        <StackPanel x:Name="BarTeamTimes" DockPanel.Dock="Right" Orientation="Horizontal">
+                            <RadioButton x:Name="BarTeamLong" Style="{StaticResource Tab}" GroupName="Team" Content="{local:Text BarTeamLong}" />
+                            <RadioButton x:Name="BarTeamShort" Style="{StaticResource Tab}" GroupName="Team" Content="{local:Text BarTeamShort}" />
+                        </StackPanel>
+                        <TextBlock Text="{local:Text BarTeamTime}" VerticalAlignment="Center" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
                     <CheckBox x:Name="PostBox" Style="{StaticResource Toggle}" Content="{local:Text PostWarning}"
                               ToolTip="{local:Text PostWarningTip}" />
                     <DockPanel Margin="0,3">

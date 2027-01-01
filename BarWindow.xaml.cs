@@ -14,6 +14,7 @@ public partial class BarWindow : Window
     private const int WsExToolWindow = 0x80; // nicht in Alt+Tab
     private const int WsExNoActivate = 0x08000000;
 
+    private BarTeamWindow? _team; // erst, wenn es gebraucht wird
     private bool _bottom;
     private string _side = "Mitte";
     private bool _onlyInGame;
@@ -28,15 +29,52 @@ public partial class BarWindow : Window
     public BarWindow()
     {
         InitializeComponent();
-        SourceInitialized += (_, _) =>
-        {
-            var handle = new WindowInteropHelper(this).Handle;
-            SetWindowLong(handle, GwlExStyle,
-                GetWindowLong(handle, GwlExStyle) | WsExTransparent | WsExToolWindow | WsExNoActivate);
-        };
+        SourceInitialized += (_, _) => LetClicksThrough(this);
         Bar.SizeChanged += (_, _) => Fit();
         SizeChanged += (_, _) => Place();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (!IsVisible) _team?.Hide();
+        };
+        Closed += (_, _) => _team?.Close();
     }
+
+    /// <summary>Das Fenster bekommt weder Mausklicks noch den Fokus und fehlt in Alt+Tab.</summary>
+    public static void LetClicksThrough(Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        SetWindowLong(handle, GwlExStyle, GetWindowLong(handle, GwlExStyle) | WsExTransparent | WsExToolWindow | WsExNoActivate);
+    }
+
+    public bool AtBottom => _bottom;
+    public string Side => _side;
+    public double ShownScale => _shownScale;
+
+    /// <summary>Der Bildschirm, auf dem die Leiste liegt.</summary>
+    public Rect Screen => Screens.At(this, new Rect(Left, Top, ActualWidth, ActualHeight));
+
+    /// <summary>Zeigt den Einsatztrupp an der Leiste. Ohne Zeilen verschwindet er.</summary>
+    public void UpdateTeam(List<ClearRow> rows)
+    {
+        if (rows.Count == 0 || !IsVisible)
+        {
+            _team?.Hide();
+            return;
+        }
+        if (_team == null)
+        {
+            _team = new BarTeamWindow(this);
+            _team.CopyLook();
+        }
+        _team.Update(rows);
+        if (_team.IsVisible) return;
+        _team.Fit();
+        _team.Show();
+        _team.Place();
+    }
+
+    /// <summary>Nach geänderten Farben oder geänderter Schrift.</summary>
+    public void LookChanged() => _team?.CopyLook();
 
     /// <summary>Zeigt die Leiste auch außerhalb des Spiels, solange die Einstellungen offen sind.</summary>
     public bool Previewing { get; set; }
@@ -45,6 +83,7 @@ public partial class BarWindow : Window
     {
         _onlyInGame = settings.LeisteNurImSpiel;
         FontFamily = new FontFamily(settings.Schriftart);
+        LookChanged();
         Move(settings);
     }
 
@@ -93,6 +132,7 @@ public partial class BarWindow : Window
         _shownScale = scale;
         // LayoutTransform zeichnet die Schrift in der neuen Größe, statt das fertige Bild zu strecken
         Bar.LayoutTransform = new ScaleTransform(scale, scale);
+        _team?.Fit();
     }
 
     public void Update(string timer, Brush timerBrush, List<BarInfo> infos)
@@ -126,6 +166,7 @@ public partial class BarWindow : Window
             screen = new Rect(0, 0, SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight);
         Left = Screens.Inside(left, ActualWidth, screen.Left, screen.Width);
         Top = Screens.Inside(top, ActualHeight, screen.Top, screen.Height);
+        _team?.Place();
     }
 
     /// <summary>Schaut nur nach, welches Programm im Vordergrund ist. Das Spiel selbst wird nicht berührt.</summary>

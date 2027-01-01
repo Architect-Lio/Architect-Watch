@@ -52,6 +52,9 @@ public partial class MainWindow : Window
     private int _loadoutKeys;
     private int _class = -1;
     private PlayMode _mode = PlayMode.Orbit;
+    private static readonly TimeSpan ShortTeam = TimeSpan.FromSeconds(60);
+    private CurrentActivity? _teamRun;
+    private DateTime? _teamSince; // seit wann die Leiste den Trupp in diesem Run zeigt
     private RunWatcher? _watcher;
     private string _watchedName = "";
     private readonly Fireteam _fireteam;
@@ -243,7 +246,8 @@ public partial class MainWindow : Window
         if (status.Class is { } playerClass && playerClass != _class) ChangeClass(playerClass);
         if (!status.Known) return;
         _mode = status.Mode;
-        if (_settings.MitspielerAnzeigen) _ = _fireteam.UpdateAsync(status.Activity, status.Party);
+        if (status.Activity != _teamRun) (_teamRun, _teamSince) = (status.Activity, null);
+        if (NeedsFireteam) _ = _fireteam.UpdateAsync(status.Activity, status.Party);
         if (!_settings.TimerAutomatisch) return;
         var change = _timer.Follow(status.Activity, status.Left);
         if (change == TimerChange.Started && _timer.Elapsed < JustStarted) PlaySound(_settings.SoundStart);
@@ -268,7 +272,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private bool NeedsActivity => _settings.AktivitaetAnzeigen || _settings.MitspielerAnzeigen || _settings.TimerAutomatisch ||
+    private bool NeedsFireteam => _settings.MitspielerAnzeigen || _settings is { LeisteAnzeigen: true, LeisteTrupp: true };
+
+    private bool NeedsActivity => _settings.AktivitaetAnzeigen || NeedsFireteam || _settings.TimerAutomatisch ||
         _settings.KlassenFarben || _settings is { LeisteAnzeigen: true, LeisteProfile: true };
 
     private bool NeedsTracker => _settings.TrackerAnzeigen || BarWants("Heute");
@@ -291,6 +297,7 @@ public partial class MainWindow : Window
         settings = settings.Dressed(_class);
         Look.Apply(settings, _bar);
         ClockText.Foreground = Look.Brush(settings.FarbeUhr);
+        _bar.LookChanged();
         _bar.SetWarning(Look.Brush(settings.FarbeWarnung).Color, settings.PostWarnungPulsiert);
         (_timerRunning, _timerPaused) = (Look.Brush(settings.FarbeTimerAktiv), Look.Brush(settings.FarbeTimerPause));
         UpdateClock();
@@ -992,8 +999,25 @@ public partial class MainWindow : Window
         _bar.Show();
     }
 
-    private void UpdateBar() =>
+    private void UpdateBar()
+    {
         _bar.Update(TimerText.Text, TimerText.Foreground, BarInfos());
+        _bar.UpdateTeam(BarTeam());
+    }
+
+    /// <summary>Der Trupp für die Leiste. In den offenen Einstellungen stehen Beispiele da, wenn gerade kein Run läuft.</summary>
+    private List<ClearRow> BarTeam()
+    {
+        if (_previewing is { PreviewMode: { } mode } preview)
+        {
+            if (!preview.LeisteTrupp || preview.LeisteProfile && mode != PlayMode.Run) return [];
+            return _fireteam.Rows.Count > 0 ? _fireteam.Rows
+                : Enumerable.Range(1, 3).Select(i => new ClearRow(Texts.Get("Guardian", i), $"{i * 7}×")).ToList();
+        }
+        if (!_settings.LeisteTrupp || _fireteam.Rows.Count == 0) return [];
+        _teamSince ??= DateTime.UtcNow;
+        return _settings.LeisteTruppKurz && DateTime.UtcNow - _teamSince > ShortTeam ? [] : _fireteam.Rows;
+    }
 
     private List<BarInfo> BarInfos()
     {

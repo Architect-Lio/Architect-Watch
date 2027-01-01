@@ -305,4 +305,9 @@
   <data name="Guardian" xml:space="preserve"><value>Guardian {0}</value></data>
   <data name="FireteamHidden" xml:space="preserve"><value>Fireteam not visible</value></data>
   <data name="FireteamHiddenTip" xml:space="preserve"><value>Bungie only reveals the fireteam while you are online and your game activity is public at Bungie.</value></data>
+  <data name="BarTeam" xml:space="preserve"><value>Fireteam with clears at the bar</value></data>
+  <data name="BarTeamTip" xml:space="preserve"><value>During a raid or dungeon a small list unfolds at the bar: name and how often everyone has cleared it.</value></data>
+  <data name="BarTeamTime" xml:space="preserve"><value>How long</value></data>
+  <data name="BarTeamLong" xml:space="preserve"><value>Whole run</value></data>
+  <data name="BarTeamShort" xml:space="preserve"><value>First 60 seconds</value></data>
 </root>

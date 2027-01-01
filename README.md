@@ -21,6 +21,7 @@ The pictures show the app with sample data.
 - **Automatic timer:** starts when a raid or dungeon begins and stops at the end. Bungie reports with a delay, so the timer catches up on the real start and takes over the exact duration from the result. If you use the timer yourself, it stays yours until the next activity.
 - **Fireteam:** during a raid or dungeon you see how often everyone in your fireteam has cleared it, all difficulties combined. Players who hide their data at Bungie show up as "private". Names are not stored.
 - **In-game bar:** a slim bar at the edge of the screen with timer, activity and more info, shown as icons with values. The settings explain the icons. Mouse clicks go through it. When your postmaster fills up, its icon changes color and pulses (needs DIM).
+  During a raid or dungeon your fireteam with its clears unfolds at the bar, for the whole run or just the first 60 seconds.
   If you like, the bar shows different info in raids, in orbit and everywhere else.
 - **DIM:** Destiny Item Manager in its own window, plus hotkeys to equip loadouts. Changing loadouts only works in orbit or in social spaces like the Tower, Bungie does not allow it in activities.
 - **Class designs:** the colors can follow your class: Titan, Hunter or Warlock. You can change each design, and your own colors stay saved.

@@ -305,4 +305,9 @@
   <data name="Guardian" xml:space="preserve"><value>Hüter {0}</value></data>
   <data name="FireteamHidden" xml:space="preserve"><value>Trupp nicht sichtbar</value></data>
   <data name="FireteamHiddenTip" xml:space="preserve"><value>Bungie nennt den Einsatztrupp nur, wenn du online bist und deine Spielaktivität bei Bungie öffentlich ist.</value></data>
+  <data name="BarTeam" xml:space="preserve"><value>Trupp mit Abschlüssen an der Leiste</value></data>
+  <data name="BarTeamTip" xml:space="preserve"><value>Im Raid oder Dungeon klappt an der Leiste eine kleine Liste auf: Name und wie oft jeder ihn schon geschafft hat.</value></data>
+  <data name="BarTeamTime" xml:space="preserve"><value>Wie lange</value></data>
+  <data name="BarTeamLong" xml:space="preserve"><value>Ganzer Run</value></data>
+  <data name="BarTeamShort" xml:space="preserve"><value>Erste 60 Sekunden</value></data>
 </root>

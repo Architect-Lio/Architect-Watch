@@ -57,6 +57,7 @@ public partial class SettingsWindow : Window
             FillInfos();
             ShowPreview();
         };
+        BarTeamBox.Click += (_, _) => ShowPreview();
         ClassColorsBox.Click += (_, _) =>
         {
             ShowDesigns();
@@ -154,6 +155,8 @@ public partial class SettingsWindow : Window
                 CopyInfos(settings, _infos);
                 ProfilesBox.IsChecked = settings.LeisteProfile;
                 FillInfos();
+                BarTeamBox.IsChecked = settings.LeisteTrupp;
+                (settings.LeisteTruppKurz ? BarTeamShort : BarTeamLong).IsChecked = true;
                 PostBox.IsChecked = settings.PostWarnung;
                 PostLimitBox.Text = settings.PostWarnungAb.ToString();
                 PulseBox.IsChecked = settings.PostWarnungPulsiert;
@@ -215,6 +218,8 @@ public partial class SettingsWindow : Window
         ReadInfos();
         CopyInfos(_infos, settings);
 
+        settings.LeisteTrupp = BarTeamBox.IsChecked == true;
+        settings.LeisteTruppKurz = BarTeamShort.IsChecked == true;
         settings.PostWarnung = PostBox.IsChecked == true;
         if (int.TryParse(PostLimitBox.Text, out var limit)) settings.PostWarnungAb = Math.Clamp(limit, 1, 21);
         settings.PostWarnungPulsiert = PulseBox.IsChecked == true;
