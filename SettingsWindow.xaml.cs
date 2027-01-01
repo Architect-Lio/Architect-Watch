@@ -22,6 +22,9 @@ public partial class SettingsWindow : Window
     /// <summary>Farben, Größe oder Position der Leiste geändert, zum sofortigen Anzeigen.</summary>
     public event Action<OverlaySettings>? Preview;
 
+    /// <summary>True für einen Fehlerbericht, false für einen Wunsch.</summary>
+    public event Action<bool>? FeedbackRequested;
+
     public SettingsWindow(OverlaySettings settings)
     {
         InitializeComponent();
@@ -346,6 +349,10 @@ public partial class SettingsWindow : Window
     }
 
     // ---------- Speichern ----------
+
+    private void Bug_Click(object sender, RoutedEventArgs e) => FeedbackRequested?.Invoke(true);
+
+    private void Idea_Click(object sender, RoutedEventArgs e) => FeedbackRequested?.Invoke(false);
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 

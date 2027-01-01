@@ -67,6 +67,10 @@ Von Hand geht es so:
 
 Die Einstellungen stehen in `settings.json` neben der `Architect.exe`. Diese Datei ist im ZIP nicht enthalten und wird deshalb nicht überschrieben. Den alten Ordner also nicht vorher löschen.
 
+## Feedback
+
+Etwas geht nicht, oder du hast eine Idee? In den Einstellungen unter „Start & Updates“ und im Rechtsklick-Menü des Overlays findest du „Fehler melden“ und „Wunsch vorschlagen“. Beides öffnet ein Formular auf GitHub, und die App zeigt dir vorher, was sie dort einträgt: Version, Windows, welche Funktionen an sind und den letzten Fehler, aber keine Namen und keine Kontodaten. Abgeschickt wird erst, wenn du das Formular absendest. Du brauchst ein GitHub-Konto, und deine Nachricht ist öffentlich. Du kannst die Formulare auch [direkt öffnen](https://github.com/Architect-Lio/Architect-Watch/issues/new/choose).
+
 ## Selbst bauen
 
 Nötig sind Windows, das [.NET 11 SDK](https://dotnet.microsoft.com/download) und ein eigener Bungie-API-Schlüssel für Zähler und Aktivität:

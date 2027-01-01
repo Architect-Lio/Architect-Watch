@@ -20,6 +20,8 @@
                 <MenuItem Header="{local:Text MenuRefresh}" Click="RefreshTracker_Click" />
                 <MenuItem Header="{local:Text MenuOpenFile}" Click="OpenSettings_Click" />
                 <MenuItem Header="{local:Text MenuReloadFile}" Click="ReloadSettings_Click" />
+                <MenuItem Header="{local:Text FeedbackBug}" Click="ReportBug_Click" />
+                <MenuItem Header="{local:Text FeedbackIdea}" Click="SuggestIdea_Click" />
                 <MenuItem Header="{local:Text Exit}" Click="Exit_Click" />
             </ContextMenu>
         </Border.ContextMenu>

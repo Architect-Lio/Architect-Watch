@@ -243,4 +243,10 @@
   <data name="DimSavingTip" xml:space="preserve"><value>Spart viel Arbeitsspeicher, auch wenn Loadout-Hotkeys vergeben sind. Dafür startet DIM erst beim Druck auf einen Hotkey, und das Loadout wechselt je nach PC erst bis zu eine halbe Minute später. Ohne Hotkeys spart Architect immer.</value></data>
   <data name="DimStarts" xml:space="preserve"><value>DIM startet, das Loadout folgt gleich</value></data>
   <data name="DimStartsHelp" xml:space="preserve"><value>DIM startet erst jetzt, das Loadout folgt in einigen Sekunden.</value></data>
+  <data name="Feedback" xml:space="preserve"><value>Feedback</value></data>
+  <data name="FeedbackBug" xml:space="preserve"><value>Fehler melden</value></data>
+  <data name="FeedbackIdea" xml:space="preserve"><value>Wunsch vorschlagen</value></data>
+  <data name="FeedbackHelp" xml:space="preserve"><value>Im Browser öffnet sich ein Formular auf GitHub. Abgeschickt wird erst, wenn du dort auf Absenden klickst. Du brauchst ein GitHub-Konto, und deine Nachricht ist öffentlich.</value></data>
+  <data name="FeedbackSent" xml:space="preserve"><value>Das trägt Architect ein:</value></data>
+  <data name="FeedbackOpen" xml:space="preserve"><value>Auf GitHub öffnen</value></data>
 </root>

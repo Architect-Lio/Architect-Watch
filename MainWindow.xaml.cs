@@ -64,6 +64,7 @@ public partial class MainWindow : Window
     private Message? _updateError;
     private TrackerStats? _stats;
     private Message? _status;
+    private Message? _lastError;
     private Message? _notice;
     private DateTime _noticeUntil;
     private bool _refreshing;
@@ -78,7 +79,7 @@ public partial class MainWindow : Window
     public MainWindow(bool updateFailed)
     {
         InitializeComponent();
-        if (updateFailed) _updateError = new Message("UpdateFailed");
+        if (updateFailed) _lastError = _updateError = new Message("UpdateFailed");
         _bar = new BarWindow(); // erst hier, sonst gilt die Leiste als Hauptfenster
         _fireteam = new Fireteam(_tracker, _apiKey);
         _fireteam.Changed += ShowFireteam;
@@ -130,6 +131,7 @@ public partial class MainWindow : Window
     private void ShowStatus(Message? status)
     {
         _status = status;
+        if (status?.Anonymous != null) _lastError = status;
         StatusText.Text = status?.ToString() ?? "";
     }
 
@@ -361,7 +363,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is UpdateException or HttpRequestException or IOException or UnauthorizedAccessException
             or InvalidDataException or Win32Exception)
         {
-            _updateError = new Message("UpdateImpossible", ex is HttpRequestException ? new TextException("UpdateOffline") : ex);
+            _lastError = _updateError = new Message("UpdateImpossible", ex is HttpRequestException ? new TextException("UpdateOffline") : ex);
         }
         _updateLoading = null;
         ShowUpdate();
@@ -519,6 +521,7 @@ public partial class MainWindow : Window
     {
         var menu = new SettingsWindow(_settings);
         menu.Preview += Preview;
+        menu.FeedbackRequested += bug => ShowFeedback(menu, bug);
         UnregisterHotkeys(); // sonst löst das Drücken einer vergebenen Taste etwas aus
         _bar.Previewing = true;
         var save = menu.ShowDialog() == true;
@@ -975,6 +978,13 @@ public partial class MainWindow : Window
         LoadSettings();
         if (StatusText.Text.Length == 0) await RefreshAll();
     }
+
+    private void ShowFeedback(Window owner, bool bug) =>
+        new FeedbackWindow(owner, bug ? Feedback.Report(_settings, this, _lastError) : null).ShowDialog();
+
+    private void ReportBug_Click(object sender, RoutedEventArgs e) => ShowFeedback(this, bug: true);
+
+    private void SuggestIdea_Click(object sender, RoutedEventArgs e) => ShowFeedback(this, bug: false);
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 }

@@ -20,6 +20,20 @@ public sealed class Message(string key, params object[] values)
         _ => v,
     }).ToArray());
 
+    /// <summary>Kurzform für Fehlerberichte, ohne Werte wie Pfade oder Namen. Null, wenn es kein Fehler ist.</summary>
+    public string? Anonymous => values.OfType<Exception>().FirstOrDefault() is { } error ? $"{key}: {Kind(error)}"
+        : key is "KeyTaken" or "KeyInvalid" or "SoundMissing" or "AutostartDenied" or "NoApiKey" or "ClicksNeedKey" or "UpdateFailed" ? key
+        : null;
+
+    private static string Kind(Exception ex) => ex switch
+    {
+        TextException own => own.Message, // der Name des Textes
+        BungieException bungie => $"Bungie {bungie.Code}",
+        HttpRequestException { StatusCode: { } status } => $"HTTP {(int)status}",
+        Win32Exception windows => $"Windows {windows.NativeErrorCode}",
+        _ => $"{ex.GetType().Name} 0x{ex.HResult:X8}",
+    };
+
     private static string Describe(Exception ex) => ex switch
     {
         TextException own => own.Text.ToString(),

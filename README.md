@@ -67,6 +67,10 @@ To update by hand:
 
 Your settings are in `settings.json` next to `Architect.exe`. That file is not part of the ZIP and is therefore not overwritten. So do not delete the old folder first.
 
+## Feedback
+
+Something does not work, or you have an idea? In the settings under "Start & updates" and in the overlay's right-click menu you find "Report a bug" and "Suggest an idea". Both open a form on GitHub, and the app shows you beforehand what it fills in: version, Windows, which features are on and the last error, but no names and no account data. Nothing is sent until you submit the form. You need a GitHub account, and your message is public. You can also [open the forms directly](https://github.com/Architect-Lio/Architect-Watch/issues/new/choose).
+
 ## Building it yourself
 
 You need Windows, the [.NET 11 SDK](https://dotnet.microsoft.com/download) and your own Bungie API key for counters and activity:

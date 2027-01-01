@@ -1,0 +1,24 @@
+<Window x:Class="Architect.FeedbackWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Architect"
+        Style="{StaticResource PanelWindow}" ShowInTaskbar="False"
+        Width="460" SizeToContent="Height" WindowStartupLocation="CenterScreen"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
+    <StackPanel Margin="12">
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="20" Margin="0,0,0,4" />
+                <TextBlock Text="{local:Text FeedbackHelp}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                <TextBlock Text="{local:Text FeedbackSent}" FontSize="12" Opacity="0.7" Margin="0,0,0,4" />
+                <TextBox x:Name="ReportBox" Style="{StaticResource Input}" IsReadOnly="True" TextWrapping="Wrap" FontSize="12"
+                         AutomationProperties.Name="{local:Text FeedbackSent}" />
+            </StackPanel>
+        </Border>
+        <TextBlock x:Name="ErrorText" Foreground="#FF8A8A" FontSize="12" TextWrapping="Wrap" Margin="4,0,4,6" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Style="{StaticResource Pill}" Content="{local:Text Cancel}" IsCancel="True" Margin="0,0,8,0" />
+            <Button Style="{StaticResource Pill}" Content="{local:Text FeedbackOpen}" IsDefault="True" Click="Open_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

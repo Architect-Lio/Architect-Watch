@@ -243,4 +243,10 @@
   <data name="DimSavingTip" xml:space="preserve"><value>Saves a lot of memory even when loadout hotkeys are set. In return DIM only starts when you press a hotkey, and the loadout changes up to half a minute later, depending on your PC. Without hotkeys Architect always saves memory.</value></data>
   <data name="DimStarts" xml:space="preserve"><value>DIM is starting, the loadout follows shortly</value></data>
   <data name="DimStartsHelp" xml:space="preserve"><value>DIM is only starting now, the loadout follows in a few seconds.</value></data>
+  <data name="Feedback" xml:space="preserve"><value>Feedback</value></data>
+  <data name="FeedbackBug" xml:space="preserve"><value>Report a bug</value></data>
+  <data name="FeedbackIdea" xml:space="preserve"><value>Suggest an idea</value></data>
+  <data name="FeedbackHelp" xml:space="preserve"><value>A form on GitHub opens in your browser. Nothing is sent until you submit it there. You need a GitHub account, and your message is public.</value></data>
+  <data name="FeedbackSent" xml:space="preserve"><value>Architect fills in:</value></data>
+  <data name="FeedbackOpen" xml:space="preserve"><value>Open on GitHub</value></data>
 </root>

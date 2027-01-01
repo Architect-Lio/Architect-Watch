@@ -1,0 +1,29 @@
+name: Fehler / Bug
+description: Etwas funktioniert nicht / Something does not work
+title: "Fehler / Bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Schreib auf Deutsch oder Englisch. Alles hier ist **öffentlich**. Achte bei Bildern auf deinen Bungie-Namen und andere private Daten.
+        Write in German or English. Everything here is **public**. Check pictures for your Bungie name and other private data.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Was ist passiert? / What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Wie kann man es nachmachen? / How can it be reproduced?
+  - type: input
+    id: version
+    attributes:
+      label: Version
+  - type: textarea
+    id: info
+    attributes:
+      label: Angaben von Architect / Details from Architect
+      description: Füllt die App aus, ohne Namen und Konto. / Filled in by the app, without names or account.

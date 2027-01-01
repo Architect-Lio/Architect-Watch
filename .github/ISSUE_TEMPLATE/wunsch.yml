@@ -1,0 +1,24 @@
+name: Wunsch oder Verbesserung / Suggestion
+description: Was fehlt dir, was könnte besser sein? / What is missing, what could be better?
+title: "Wunsch / Suggestion: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Schreib auf Deutsch oder Englisch. Alles hier ist **öffentlich**, also bitte keine Passwörter oder privaten Daten.
+        Write in German or English. Everything here is **public**, so please no passwords or private data.
+  - type: textarea
+    id: idea
+    attributes:
+      label: Dein Vorschlag / Your suggestion
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Wobei hilft dir das? / How would it help you?
+  - type: input
+    id: version
+    attributes:
+      label: Version
