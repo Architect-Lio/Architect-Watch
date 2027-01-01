@@ -23,8 +23,8 @@
     <EmbeddedResource Update="Texts.en.resx" WithCulture="false" LogicalName="Texts.en.resources" />
   </ItemGroup>
 
-  <!-- Der Bungie-API-Schlüssel wird bei jedem Bauen neu verschlüsselt und dann eingebettet. Gelesen wird er von ApiKey.cs. -->
-  <UsingTask TaskName="EncryptKey" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+  <!-- Der Bungie-API-Schlüssel wird bei jedem Bauen anders verschleiert und dann eingebettet. Gelesen wird er von ApiKey.cs. -->
+  <UsingTask TaskName="HideKey" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <Source ParameterType="System.String" Required="true" />
       <Target ParameterType="System.String" Required="true" />
@@ -49,9 +49,39 @@
     </Task>
   </UsingTask>
 
+  <!-- Bricht ab, falls der Schlüssel doch irgendwo lesbar im fertigen Ordner steht. Die Meldung nennt nur die Datei. -->
+  <UsingTask TaskName="FindReadableKey" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Source ParameterType="System.String" Required="true" />
+      <Folder ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var bytes = Encoding.GetEncoding(28591); // ein Zeichen je Byte
+        var key = File.ReadAllText(Source).Trim();
+        var forms = new[] { key, bytes.GetString(Encoding.Unicode.GetBytes(key)), Convert.ToBase64String(Encoding.UTF8.GetBytes(key)) };
+        if (key.Length > 0)
+            foreach (var file in Directory.GetFiles(Folder, "*", SearchOption.AllDirectories))
+            {
+                var content = bytes.GetString(File.ReadAllBytes(file));
+                if (forms.Any(form => content.IndexOf(form, StringComparison.Ordinal) >= 0))
+                    Log.LogError("Der API-Schlüssel steht lesbar in " + Path.GetFileName(file));
+            }
+        Success = !Log.HasLoggedErrors;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="CheckKey" AfterTargets="Publish" Condition="Exists('$(ApiKeyFile)')">
+    <FindReadableKey Source="$(ApiKeyFile)" Folder="$(PublishDir)" />
+  </Target>
+
   <Target Name="EmbedKey" BeforeTargets="AssignTargetPaths" Condition="Exists('$(ApiKeyFile)')">
     <MakeDir Directories="$(IntermediateOutputPath)" />
-    <EncryptKey Source="$(ApiKeyFile)" Target="$(IntermediateOutputPath)daten.bin" />
+    <HideKey Source="$(ApiKeyFile)" Target="$(IntermediateOutputPath)daten.bin" />
     <ItemGroup>
       <EmbeddedResource Include="$(IntermediateOutputPath)daten.bin" LogicalName="daten" />
     </ItemGroup>

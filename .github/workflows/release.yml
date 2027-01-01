@@ -46,6 +46,7 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
+      # Architect.csproj bricht ab, falls der Schlüssel lesbar im Paket steht.
       - name: Bauen
         run: >
           dotnet publish Architect.csproj -c Release -r win-x64 --self-contained true
@@ -56,13 +57,7 @@ jobs:
           if (-not (Test-Path Weitergabe/Architect/Architect.exe)) { throw "Architect.exe fehlt." }
           $privat = Get-ChildItem Weitergabe/Architect -Recurse -Include settings.json, api-key.txt
           if ($privat) { throw "Private Dateien im Paket: $($privat.Name -join ', ')" }
-          $key = (Get-Content api-key.txt -Raw).Trim()
-          foreach ($file in Get-ChildItem Weitergabe/Architect -Recurse -File -Filter Architect*) {
-            $bytes = [IO.File]::ReadAllBytes($file.FullName)
-            foreach ($encoding in [Text.Encoding]::Latin1, [Text.Encoding]::Unicode) {
-              if ($encoding.GetString($bytes).Contains($key)) { throw "Der API-Schlüssel steht lesbar in $($file.Name)." }
-            }
-          }
+
           Compress-Archive Weitergabe/Architect Weitergabe/Architect.zip
 
       - name: Release anlegen

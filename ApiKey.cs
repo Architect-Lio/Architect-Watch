@@ -4,8 +4,8 @@ using System.Text;
 namespace Architect;
 
 /// <summary>
-/// Der Bungie-API-Schlüssel. Er wird beim Bauen verschlüsselt (Architect.csproj) und steht so nirgends lesbar in den
-/// Dateien. Die App muss ihn aber selbst entschlüsseln können, deshalb hält das niemanden auf, der gezielt danach sucht.
+/// Der Bungie-API-Schlüssel. Er wird beim Bauen verschleiert (Architect.csproj) und steht so nirgends lesbar in den
+/// Dateien. Die App muss ihn aber selbst zurückwandeln können, deshalb hält das niemanden auf, der sich auskennt.
 /// </summary>
 public static class ApiKey
 {

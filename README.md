@@ -76,7 +76,7 @@ dotnet publish Architect.csproj -c Release -o App
 .\App\Architect.exe
 ```
 
-The key is encrypted and embedded into the app, so it is not readable in any file. The app has to decrypt it itself, though, so someone determined can still get at it. `api-key.txt` never belongs in the repo. The app also builds without a key, but counters and activity will not work.
+The key is embedded into the app. It is only obfuscated: it does not appear as readable text, but anyone who knows what they are doing can still extract it. `api-key.txt` never belongs in the repo. The app also builds without a key, but counters and activity will not work.
 
 `Weitergeben.cmd` builds `Weitergabe\Architect.zip` to pass on. It includes .NET and the key, but not your settings.
 
