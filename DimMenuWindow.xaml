@@ -1,6 +1,7 @@
 <Window x:Class="Architect.DimMenuWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Architect"
         Title="Architect – DIM" Style="{StaticResource PanelWindow}" ShowInTaskbar="False"
         SizeToContent="WidthAndHeight" MouseLeftButtonDown="Window_MouseLeftButtonDown">
     <Grid>
@@ -18,32 +19,32 @@
                     </StackPanel>
                     <!-- Tag = Seite in DIM -->
                     <StackPanel Button.Click="Page_Click">
-                        <Button Style="{StaticResource RowButton}" Content="Inventar" Tag="inventory" />
-                        <Button Style="{StaticResource RowButton}" Content="Loadouts" Tag="loadouts" />
-                        <Button Style="{StaticResource RowButton}" Content="Loadout-Optimizer" Tag="optimizer" />
-                        <Button Style="{StaticResource RowButton}" Content="Organizer" Tag="organizer" />
-                        <Button Style="{StaticResource RowButton}" Content="Händler" Tag="vendors" />
-                        <Button Style="{StaticResource RowButton}" Content="Fortschritt" Tag="progress" />
-                        <Button Style="{StaticResource RowButton}" Content="Sammlungen und Triumphe" Tag="records" />
-                        <Button Style="{StaticResource RowButton}" Content="DIM-Einstellungen" Tag="settings" />
+                        <Button Style="{StaticResource RowButton}" Content="{local:Text Inventory}" Tag="inventory" />
+                        <Button Style="{StaticResource RowButton}" Content="{local:Text Loadouts}" Tag="loadouts" />
+                        <Button Style="{StaticResource RowButton}" Content="{local:Text Optimizer}" Tag="optimizer" />
+                        <Button Style="{StaticResource RowButton}" Content="{local:Text Organizer}" Tag="organizer" />
+                        <Button Style="{StaticResource RowButton}" Content="{local:Text Vendors}" Tag="vendors" />
+                        <Button Style="{StaticResource RowButton}" Content="{local:Text Progress}" Tag="progress" />
+                        <Button Style="{StaticResource RowButton}" Content="{local:Text Records}" Tag="records" />
+                        <Button Style="{StaticResource RowButton}" Content="{local:Text DimSettings}" Tag="settings" />
                     </StackPanel>
                 </StackPanel>
             </Border>
 
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Loadout-Hotkeys" FontSize="16" Margin="4,0,0,2" />
-                    <TextBlock Text="Loadouts wechseln geht nur im Orbit oder in sozialen Bereichen, nicht in Aktivitäten." TextWrapping="Wrap"
+                    <TextBlock Text="{local:Text LoadoutHotkeys}" FontSize="16" Margin="4,0,0,2" />
+                    <TextBlock Text="{local:Text LoadoutsWhereShort}" TextWrapping="Wrap"
                                FontSize="12" Opacity="0.7" Margin="4,0,4,6" />
-                    <TextBlock x:Name="EmptyText" Text="Noch keine Tasten vergeben" FontSize="12" Opacity="0.6" Margin="4,0,0,4" />
+                    <TextBlock x:Name="EmptyText" Text="{local:Text NoHotkeys}" FontSize="12" Opacity="0.6" Margin="4,0,0,4" />
                     <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="HotkeyList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel Margin="4,2">
                                         <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="9"
-                                                Content="&#xE8BB;" ToolTip="Taste entfernen" Margin="4,0,0,0" Click="Remove_Click"
-                                                AutomationProperties.Name="{Binding Name, StringFormat=Entfernen {0}}" />
+                                                Content="&#xE8BB;" ToolTip="{local:Text RemoveKey}" Margin="4,0,0,0" Click="Remove_Click"
+                                                AutomationProperties.Name="{Binding Name, Converter={local:FormatText RemoveItem}}" />
                                         <Border DockPanel.Dock="Right" Background="{StaticResource PillBrush}" CornerRadius="7" Padding="9,2">
                                             <TextBlock Text="{Binding Taste}" FontSize="12" />
                                         </Border>
@@ -53,15 +54,15 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
-                    <Button Style="{StaticResource Pill}" Content="Bearbeiten" Margin="4,6,4,2" Click="Edit_Click" />
+                    <Button Style="{StaticResource Pill}" Content="{local:Text Edit}" Margin="4,6,4,2" Click="Edit_Click" />
                 </StackPanel>
             </Border>
         </StackPanel>
 
         <Border Grid.Column="1" Style="{StaticResource SideBar}">
             <StackPanel>
-                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="Schließen"
-                        AutomationProperties.Name="Schließen" Click="Close_Click" />
+                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="{local:Text Close}"
+                        AutomationProperties.Name="{local:Text Close}" Click="Close_Click" />
             </StackPanel>
         </Border>
     </Grid>

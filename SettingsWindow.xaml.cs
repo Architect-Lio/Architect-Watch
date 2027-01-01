@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
@@ -28,10 +29,12 @@ public partial class SettingsWindow : Window
         NameBox.Text = settings.BungieName;
         foreach (var info in Infos) AddSymbols(info);
         for (var tab = TabOverlay; tab <= TabStart; tab++) Fill(tab, settings);
-        VersionText.Text = $"Installiert: Version {UpdateCheck.Current}";
+        ShowTexts();
+        Texts.Changed += ShowTexts;
 
         Layout.MaxHeight = SystemParameters.WorkArea.Height - 50; // auf kleinen Bildschirmen scrollen
         foreach (var position in Sides.Append(BarTop).Append(BarBottom)) position.Checked += (_, _) => ShowPreview();
+        foreach (var language in Languages.Children.Cast<RadioButton>()) language.Checked += (_, _) => ShowPreview();
         foreach (var color in Colors) color.Changed += ShowPreview;
         foreach (var key in HotkeyFields)
         {
@@ -41,7 +44,25 @@ public partial class SettingsWindow : Window
         SelectTab(TabOverlay);
         CheckContrast();
         Loaded += (_, _) => Activate();
-        Closed += (_, _) => _player.Close();
+        Closed += (_, _) =>
+        {
+            Texts.Changed -= ShowTexts;
+            _player.Close();
+        };
+    }
+
+    /// <summary>Texte, die nicht in XAML gebunden sind. Eine alte Fehlermeldung verschwindet beim Wechsel der Sprache.</summary>
+    private void ShowTexts()
+    {
+        ClicksBox.Content = _original.TasteKlicks.Length > 0 ? Texts.Get("ClickThroughKey", _original.TasteKlicks) : Texts.Get("ClickThrough");
+        BarBox.Content = _original.TasteLeiste.Length > 0 ? Texts.Get("ShowKey", _original.TasteLeiste) : Texts.Get("Show");
+        VersionText.Text = Texts.Get("Installed", UpdateCheck.Current);
+        OverlaySizeText.Text = Texts.Get("Percent", OverlaySizeSlider.Value);
+        BarSizeText.Text = Texts.Get("Percent", BarSizeSlider.Value);
+        OpacityText.Text = Texts.Get("Percent", OpacitySlider.Value);
+        VolumeText.Text = Texts.Get("Percent", VolumeSlider.Value);
+        ErrorText.Text = "";
+        CheckContrast();
     }
 
     private IEnumerable<RadioButton> Sides => BarSides.Children.Cast<RadioButton>();
@@ -75,6 +96,8 @@ public partial class SettingsWindow : Window
         switch (tab)
         {
             case TabOverlay:
+                var languages = Languages.Children.Cast<RadioButton>().ToList();
+                (languages.Find(l => (string)l.Tag == settings.Sprache) ?? languages[0]).IsChecked = true;
                 ClockBox.IsChecked = settings.UhrAnzeigen;
                 TimerBox.IsChecked = settings.TimerAnzeigen;
                 AutoTimerBox.IsChecked = settings.TimerAutomatisch;
@@ -84,14 +107,14 @@ public partial class SettingsWindow : Window
                 ResetBox.IsChecked = settings.ResetAnzeigen;
                 DimBox.IsChecked = settings.DimAnzeigen;
                 ClicksBox.IsChecked = settings.KlicksDurchlassen;
-                ClicksBox.Content = "Klicks durchlassen" + KeyHint("aus mit", _original.TasteKlicks);
+
                 break;
             case TabBar:
                 BarBox.IsChecked = settings.LeisteAnzeigen;
-                BarBox.Content = "Anzeigen" + KeyHint("an/aus mit", _original.TasteLeiste);
+
                 BarGameBox.IsChecked = settings.LeisteNurImSpiel;
                 (settings.LeisteUnten ? BarBottom : BarTop).IsChecked = true;
-                foreach (var side in Sides) side.IsChecked = (string)side.Content == settings.LeisteSeite;
+                foreach (var side in Sides) side.IsChecked = (string)side.Tag == settings.LeisteSeite;
                 OffsetXBox.Text = settings.LeisteVersatzX.ToString();
                 OffsetYBox.Text = settings.LeisteVersatzY.ToString();
                 foreach (var info in Infos) info.IsChecked = settings.LeisteInfos.Contains((string)info.Tag);
@@ -132,12 +155,12 @@ public partial class SettingsWindow : Window
         _loading = false;
     }
 
-    private static string KeyHint(string text, string key) => key.Length > 0 ? $" ({text} {key})" : "";
 
     /// <summary>Überträgt die Auswahl in die Einstellungen. Ungültige Farben und Zahlen bleiben, wie sie waren.</summary>
     public void ApplyTo(OverlaySettings settings)
     {
         settings.BungieName = NameBox.Text.Trim();
+        settings.Sprache = (string)Languages.Children.Cast<RadioButton>().First(l => l.IsChecked == true).Tag;
         settings.UhrAnzeigen = ClockBox.IsChecked == true;
         settings.TimerAnzeigen = TimerBox.IsChecked == true;
         settings.TimerAutomatisch = AutoTimerBox.IsChecked == true;
@@ -151,7 +174,7 @@ public partial class SettingsWindow : Window
         settings.LeisteAnzeigen = BarBox.IsChecked == true;
         settings.LeisteNurImSpiel = BarGameBox.IsChecked == true;
         settings.LeisteUnten = BarBottom.IsChecked == true;
-        settings.LeisteSeite = (string?)Sides.FirstOrDefault(s => s.IsChecked == true)?.Content ?? "Mitte";
+        settings.LeisteSeite = (string?)Sides.FirstOrDefault(s => s.IsChecked == true)?.Tag ?? "Mitte";
         settings.LeisteVersatzX = Offset(OffsetXBox);
         settings.LeisteVersatzY = Offset(OffsetYBox);
         settings.LeisteInfos = Infos.Where(i => i.IsChecked == true).Select(i => (string)i.Tag).ToList();
@@ -206,7 +229,7 @@ public partial class SettingsWindow : Window
     /// <summary>Zeigt vor dem Namen dieselben Symbole wie in der Leiste, damit man sie zuordnen kann.</summary>
     private void AddSymbols(ToggleButton info)
     {
-        var name = (string)info.Content;
+        var name = BindingOperations.GetBinding(info, ContentProperty);
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         foreach (var symbol in BarSymbols.For((string)info.Tag))
             row.Children.Add(new ContentPresenter
@@ -214,9 +237,11 @@ public partial class SettingsWindow : Window
                 Content = symbol, ContentTemplate = (DataTemplate)FindResource("BarSymbol"), Margin = new Thickness(0, 0, 4, 0),
                 LayoutTransform = new ScaleTransform(0.85, 0.85), // sonst passt "Heute" mit zwei Symbolen nicht
             });
-        row.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
+        var label = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+        label.SetBinding(TextBlock.TextProperty, name);
+        row.Children.Add(label);
         info.Content = row;
-        AutomationProperties.SetName(info, name);
+        info.SetBinding(AutomationProperties.NameProperty, name);
     }
 
     /// <summary>Leere oder ungültige Eingaben zählen als 0. Gespeichert werden nur leere oder gültige.</summary>
@@ -255,13 +280,13 @@ public partial class SettingsWindow : Window
 
     private void Size_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        (sender == OverlaySizeSlider ? OverlaySizeText : BarSizeText).Text = $"{e.NewValue:0} %";
+        (sender == OverlaySizeSlider ? OverlaySizeText : BarSizeText).Text = Texts.Get("Percent", e.NewValue);
         ShowPreview();
     }
 
     private void Opacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        OpacityText.Text = $"{e.NewValue:0} %";
+        OpacityText.Text = Texts.Get("Percent", e.NewValue);
         ShowPreview();
     }
 
@@ -269,7 +294,7 @@ public partial class SettingsWindow : Window
     {
         var hard = Look.TryColor(TextColor.Value, out var text) &&
             new[] { BackgroundColor, BarColor }.Any(c => Look.TryColor(c.Value, out var back) && !Look.IsReadable(text, back));
-        ContrastText.Text = hard ? "Die Schrift ist auf dieser Farbe kaum zu lesen. Dort nimmt Architect Schwarz oder Weiß." : "";
+        ContrastText.Text = hard ? Texts.Get("LowContrast") : "";
     }
 
     // ---------- Tasten und Sounds ----------
@@ -281,11 +306,11 @@ public partial class SettingsWindow : Window
             ?? _original.LoadoutHotkeys.FirstOrDefault(h => Same(h.Taste))?.Name;
     }
 
-    private void Volume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => VolumeText.Text = $"{e.NewValue:0} %";
+    private void Volume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => VolumeText.Text = Texts.Get("Percent", e.NewValue);
 
     private void ChooseSound_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Title = "Sound auswählen", Filter = "Sounds (*.mp3;*.wav)|*.mp3;*.wav" };
+        var dialog = new OpenFileDialog { Title = Texts.Get("ChooseSound"), Filter = Texts.Get("Sounds") + " (*.mp3;*.wav)|*.mp3;*.wav" };
         if (dialog.ShowDialog(this) == true) ((TextBox)((Button)sender).Tag).Text = dialog.FileName;
     }
 
@@ -295,7 +320,7 @@ public partial class SettingsWindow : Window
         if (box.Text.Trim().Length == 0) return;
         if (!SoundExists(box))
         {
-            ErrorText.Text = "Sound nicht gefunden: " + box.Text;
+            ErrorText.Text = Texts.Get("SoundMissing", box.Text);
             return;
         }
         ErrorText.Text = "";
@@ -342,37 +367,37 @@ public partial class SettingsWindow : Window
             var name = NameBox.Text.Trim();
             if (name.Length > 0) BungieTracker.ParseName(name); // leer ist erlaubt
         }
-        catch (FormatException ex)
+        catch (TextException ex)
         {
-            ShowError(TabOverlay, NameBox, ex.Message);
+            ShowError(TabOverlay, NameBox, ex.Text.ToString());
             return;
         }
         foreach (var box in new[] { OffsetXBox, OffsetYBox })
         {
             if (box.Text.Trim().Length == 0 || int.TryParse(box.Text, out _)) continue; // leer = 0
-            ShowError(TabBar, box, "Der Versatz muss eine ganze Zahl sein, zum Beispiel 20 oder -15.");
+            ShowError(TabBar, box, Texts.Get("InvalidOffset"));
             return;
         }
         if (!int.TryParse(PostLimitBox.Text, out var limit) || limit is < 1 or > 21)
         {
-            ShowError(TabBar, PostLimitBox, "Die Warnung der Poststelle braucht eine Zahl von 1 bis 21.");
+            ShowError(TabBar, PostLimitBox, Texts.Get("InvalidPostLimit"));
             return;
         }
         if (Colors.FirstOrDefault(c => !c.IsValid) is { } color)
         {
-            ShowError(TabLook, color.Box, $"{color.Label}: Die Farbe muss wie #1A2B3C aussehen.");
+            ShowError(TabLook, color.Box, Texts.Get("InvalidColor", color.Label));
             return;
         }
         foreach (var field in HotkeyFields)
         {
             if (field.Value.Length == 0 || UsedBy(field, field.Value) is not { } other) continue;
-            ShowError(TabKeys, field.Box, $"{field.Value} ist doppelt vergeben: {field.Label} und {other}");
+            ShowError(TabKeys, field.Box, Texts.Get("KeyTwice", field.Value, field.Label, other));
             return;
         }
         foreach (var box in new[] { StartSoundBox, StopSoundBox })
         {
             if (box.Text.Trim().Length == 0 || SoundExists(box)) continue;
-            ShowError(TabKeys, box, "Sound nicht gefunden: " + box.Text);
+            ShowError(TabKeys, box, Texts.Get("SoundMissing", box.Text));
             return;
         }
         DialogResult = true;

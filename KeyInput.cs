@@ -5,7 +5,6 @@ namespace Architect;
 /// <summary>Liest eine gedrückte Taste für ein Feld, in dem man Tastenkürzel festlegt.</summary>
 public static class KeyInput
 {
-    public const string NotAllowed = "Nimm eine F-Taste, den Ziffernblock oder eine Kombination mit Strg oder Alt.";
 
     /// <summary>
     /// Das Kürzel, "" zum Entfernen oder null, wenn noch nichts Fertiges gedrückt ist.

@@ -97,7 +97,7 @@ public static class BarSymbols
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException
-            or InvalidOperationException or KeyNotFoundException or FormatException or IOException or UnauthorizedAccessException)
+            or InvalidOperationException or TextException or KeyNotFoundException or FormatException or IOException or UnauthorizedAccessException)
         {
             // Offline oder nicht speicherbar: Die Leiste geht auch mit den Ersatzsymbolen.
         }

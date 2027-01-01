@@ -17,6 +17,12 @@
     <None Update="Lizenzen.txt;Lizenz-WebView2.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- Beide Sprachen kommen in die Architect.dll, nicht in eigene Ordner. Geladen werden sie von Texts.cs. -->
+  <ItemGroup>
+    <EmbeddedResource Update="Texts.de.resx" WithCulture="false" LogicalName="Texts.de.resources" />
+    <EmbeddedResource Update="Texts.en.resx" WithCulture="false" LogicalName="Texts.en.resources" />
+  </ItemGroup>
+
   <!-- Der Bungie-API-Schlüssel wird beim Bauen in die App eingebettet. -->
   <ItemGroup Condition="Exists('$(ApiKeyFile)')">
     <EmbeddedResource Include="$(ApiKeyFile)" LogicalName="api-key" />

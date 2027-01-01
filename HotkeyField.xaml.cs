@@ -1,5 +1,5 @@
 using System.Windows;
-using System.Windows.Automation;
+
 using System.Windows.Controls;
 using System.Windows.Input;
 
@@ -16,15 +16,13 @@ public partial class HotkeyField : UserControl
 
     public HotkeyField() => InitializeComponent();
 
+    public static readonly DependencyProperty LabelProperty =
+        DependencyProperty.Register(nameof(Label), typeof(string), typeof(HotkeyField), new PropertyMetadata(""));
+
     public string Label
     {
-        get => LabelText.Text;
-        set
-        {
-            LabelText.Text = value;
-            AutomationProperties.SetName(KeyBox, value);
-            AutomationProperties.SetName(RemoveButton, value + " entfernen");
-        }
+        get => (string)GetValue(LabelProperty);
+        set => SetValue(LabelProperty, value);
     }
 
     public string Value
@@ -45,12 +43,12 @@ public partial class HotkeyField : UserControl
         {
             if (KeyInput.Read(e) is not { } key) return;
             var other = key.Length > 0 ? UsedBy?.Invoke(this, key) : null;
-            Message?.Invoke(other == null ? "" : $"{key} ist schon vergeben: {other}");
+            Message?.Invoke(other == null ? "" : Texts.Get("KeyUsed", key, other));
             if (other == null) Value = key;
         }
         catch (NotSupportedException)
         {
-            Message?.Invoke(KeyInput.NotAllowed);
+            Message?.Invoke(Texts.Get("KeyNotAllowed"));
         }
     }
 

@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 namespace Architect;
 
 /// <summary>Meldung für den Benutzer, warum ein Update nicht geklappt hat.</summary>
-public class UpdateException(string message) : Exception(message);
+public class UpdateException(string key) : TextException(key);
 
 /// <summary>
 /// Update per Klick in zwei Schritten: Die laufende App lädt und prüft das ZIP. Danach spielt die neue Version aus dem
@@ -52,7 +52,7 @@ public static class Updater
     public static async Task<string> DownloadAsync(Release release, IProgress<int> progress, CancellationToken cancel)
     {
         if (release.Size <= 0 || release.Sha256.Length != 64)
-            throw new UpdateException("GitHub nennt keine Prüfsumme.");
+            throw new UpdateException("UpdateNoChecksum");
 
         var folder = Path.Combine(Path.GetTempPath(), TempPrefix + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
@@ -95,13 +95,13 @@ public static class Updater
                 await target.WriteAsync(buffer.AsMemory(0, count), stalled.Token);
                 progress.Report((int)(total * 100 / release.Size));
             }
-            if (total != release.Size) throw new UpdateException("Der Download ist unvollständig.");
+            if (total != release.Size) throw new UpdateException("UpdateIncomplete");
             if (!Convert.ToHexString(hash.GetHashAndReset()).Equals(release.Sha256, StringComparison.OrdinalIgnoreCase))
-                throw new UpdateException("Die Prüfsumme stimmt nicht.");
+                throw new UpdateException("UpdateBadChecksum");
         }
         catch (Exception ex) when (ex is OperationCanceledException or HttpIOException && !cancel.IsCancellationRequested)
         {
-            throw new UpdateException("Die Verbindung ist abgebrochen.");
+            throw new UpdateException("UpdateDisconnected");
         }
     }
 
@@ -113,16 +113,16 @@ public static class Updater
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            throw new UpdateException("Der Download ließ sich nicht entpacken.");
+            throw new UpdateException("UpdateUnpack");
         }
         var app = Path.Combine(target, "Architect");
         var exe = Path.Combine(app, "Architect.exe");
         if (!File.Exists(exe) || !File.Exists(Path.Combine(app, "Architect.dll")))
-            throw new UpdateException("Im Download fehlt die App.");
+            throw new UpdateException("UpdateNoApp");
         var found = FileVersionInfo.GetVersionInfo(exe).ProductVersion?.Split('+')[0];
-        if (UpdateCheck.Parse(found) != version) throw new UpdateException("Im Download steckt eine andere Version.");
+        if (UpdateCheck.Parse(found) != version) throw new UpdateException("UpdateOtherVersion");
         if (Protected.Any(name => Path.Exists(Path.Combine(app, name))))
-            throw new UpdateException("Der Download enthält Dateien, die nicht hineingehören.");
+            throw new UpdateException("UpdateForeignFiles");
         return app;
     }
 
@@ -135,7 +135,7 @@ public static class Updater
             AppContext.BaseDirectory, Environment.ProcessId.ToString());
         if (await Task.Run(() => WaitFor(ready, installer))) return;
         Stop(installer);
-        throw new UpdateException("Die neue Version startet nicht.");
+        throw new UpdateException("UpdateNoStart");
     }
 
     // ---------- Schritt 2: einspielen (läuft in der neuen Version aus dem Temp-Ordner) ----------

@@ -14,7 +14,10 @@ public class LoadoutRow(DimLoadout loadout, string key) : INotifyPropertyChanged
 
     public DimLoadout Loadout { get; } = loadout;
     public string Name => Loadout.Name;
-    public string ClassName => Loadout.ClassType switch { 0 => "Titan", 1 => "Jäger", 2 => "Warlock", _ => "" };
+    public string ClassName => Loadout.ClassType switch
+    {
+        0 => Texts.Get("Titan"), 1 => Texts.Get("Hunter"), 2 => Texts.Get("Warlock"), _ => "",
+    };
 
     public string Key
     {
@@ -52,10 +55,10 @@ public class LoadoutRow(DimLoadout loadout, string key) : INotifyPropertyChanged
 
     public string Note => _details switch
     {
-        null => "Inhalt wird geladen …",
-        { Missing: 1 } => "1 Gegenstand fehlt in deinem Inventar",
-        { Missing: > 1 } => $"{_details.Missing} Gegenstände fehlen in deinem Inventar",
-        { Items.Count: 0 } => "DIM kennt den Inhalt nicht.",
+        null => Texts.Get("ContentLoading"),
+        { Missing: 1 } => Texts.Get("ContentMissingOne"),
+        { Missing: > 1 } => Texts.Get("ContentMissing", _details.Missing),
+        { Items.Count: 0 } => Texts.Get("ContentUnknown"),
         _ => "",
     };
     public bool HasNote => Note.Length > 0;
@@ -95,7 +98,7 @@ public partial class LoadoutWindow : Window
             for (var i = 0; i < 60 && !_dim.Connected && IsVisible; i++) await Task.Delay(500);
             if (!_dim.Connected)
             {
-                LoadingText.Text = "DIM ist noch nicht bereit. Öffne im DIM-Menü zuerst „Inventar“ und melde dich an.";
+                LoadingText.Text = Texts.Get("DimSignIn");
                 return;
             }
 
@@ -109,11 +112,11 @@ public partial class LoadoutWindow : Window
         }
         catch (TimeoutException)
         {
-            LoadingText.Text = "DIM hat die Loadouts nicht geliefert. Versuch es gleich noch einmal.";
+            LoadingText.Text = Texts.Get("DimNoLoadouts");
         }
         catch (Exception ex)
         {
-            LoadingText.Text = "DIM konnte nicht gestartet werden: " + ex.Message;
+            LoadingText.Text = new Message("DimStartFailed", ex).ToString();
         }
     }
 
@@ -140,7 +143,7 @@ public partial class LoadoutWindow : Window
         if (current != null)
         {
             current.Content += "  ●";
-            current.ToolTip = "Spielst du gerade";
+            current.ToolTip = Texts.Get("Playing");
         }
         (current ?? tabs[0]).IsChecked = true;
     }
@@ -158,7 +161,7 @@ public partial class LoadoutWindow : Window
         if (LoadoutList.ItemsSource == null) return;
         LoadoutList.Items.Filter = item => item is LoadoutRow row && row.Loadout.ClassType == _class &&
             row.Name.Contains(SearchBox.Text, StringComparison.CurrentCultureIgnoreCase);
-        LoadingText.Text = LoadoutList.Items.Count == 0 ? "Keine Loadouts gefunden" : "";
+        LoadingText.Text = LoadoutList.Items.Count == 0 ? Texts.Get("NoLoadouts") : "";
     }
 
     private void Key_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -171,7 +174,7 @@ public partial class LoadoutWindow : Window
         }
         catch (NotSupportedException)
         {
-            ErrorText.Text = KeyInput.NotAllowed;
+            ErrorText.Text = Texts.Get("KeyNotAllowed");
         }
     }
 
@@ -185,7 +188,7 @@ public partial class LoadoutWindow : Window
     {
         if (key.Length > 0 && UsedBy(key, row) is { } other)
         {
-            ErrorText.Text = $"{key} ist schon vergeben: {other}";
+            ErrorText.Text = Texts.Get("KeyUsed", key, other);
             return;
         }
         row.Key = key;
@@ -196,10 +199,10 @@ public partial class LoadoutWindow : Window
     private string? UsedBy(string key, LoadoutRow except)
     {
         bool Same(string other) => string.Equals(key, other, StringComparison.OrdinalIgnoreCase);
-        if (Same(_settings.TasteStartStopp)) return "Timer Start/Stopp";
-        if (Same(_settings.TasteReset)) return "Timer zurücksetzen";
-        if (Same(_settings.TasteKlicks)) return "Klicks durchlassen";
-        if (Same(_settings.TasteLeiste)) return "Ingame-Leiste";
+        if (Same(_settings.TasteStartStopp)) return Texts.Get("TimerToggle");
+        if (Same(_settings.TasteReset)) return Texts.Get("TimerReset");
+        if (Same(_settings.TasteKlicks)) return Texts.Get("ClickThrough");
+        if (Same(_settings.TasteLeiste)) return Texts.Get("Bar");
         var row = _rows.FirstOrDefault(r => r != except && Same(r.Key));
         return row == null ? null : $"{row.Name} ({row.ClassName})";
     }

@@ -22,6 +22,8 @@ public class LoadoutHotkey
 /// <summary>Alles, was sich ohne Neubauen ändern lässt. Liegt als settings.json neben der EXE.</summary>
 public class OverlaySettings
 {
+    public string Sprache { get; set; } = Texts.Automatic; // Automatisch, Deutsch oder English
+
     public bool UhrAnzeigen { get; set; } = true;
     public bool TimerAnzeigen { get; set; } = true;
     public bool TimerAutomatisch { get; set; } = true; // startet und stoppt mit Raid oder Dungeon

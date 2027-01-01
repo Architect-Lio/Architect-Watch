@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Automation;
+
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -16,15 +16,13 @@ public partial class ColorField : UserControl
 
     public ColorField() => InitializeComponent();
 
+    public static readonly DependencyProperty LabelProperty =
+        DependencyProperty.Register(nameof(Label), typeof(string), typeof(ColorField), new PropertyMetadata(""));
+
     public string Label
     {
-        get => LabelText.Text;
-        set
-        {
-            LabelText.Text = value;
-            AutomationProperties.SetName(HexBox, value);
-            AutomationProperties.SetName(Swatch, value + " auswählen");
-        }
+        get => (string)GetValue(LabelProperty);
+        set => SetValue(LabelProperty, value);
     }
 
     public string Value

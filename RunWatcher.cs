@@ -35,7 +35,7 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
             _current = activity;
             _finished = null;
             _done = null;
-            await tracker.LoadNameAsync(activity, apiKey);
+            await LoadNameAsync();
             if (!_bestLoaded)
             {
                 _best = await tracker.GetBestAsync(bungieName, apiKey, activity);
@@ -66,6 +66,12 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
         return run.Completed;
     }
 
+    /// <summary>Lädt den Namen der angezeigten Aktivität, falls er in der gewählten Sprache noch fehlt.</summary>
+    public async Task LoadNameAsync()
+    {
+        if ((_current ?? _finished ?? _done?.Activity) is { } shown) await tracker.LoadNameAsync(shown, apiKey);
+    }
+
     /// <summary>True, wenn es weder einen laufenden Run noch ein Ergebnis gibt.</summary>
     public bool IsIdle => _current == null && _finished == null && _done == null;
 
@@ -77,8 +83,8 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
             var elapsed = now - _current.Started;
             return $"{tracker.NameOf(_current)}\n{Format(elapsed < TimeSpan.Zero ? TimeSpan.Zero : elapsed)} · {BestText()}";
         }
-        if (_finished != null) return $"{tracker.NameOf(_finished)}\nErgebnis wird geladen …";
-        return _done is { } done ? Describe(tracker.NameOf(done.Activity), done.Run) : "Kein Raid oder Dungeon aktiv";
+        if (_finished != null) return $"{tracker.NameOf(_finished)}\n{Texts.Get("ResultLoading")}";
+        return _done is { } done ? Describe(tracker.NameOf(done.Activity), done.Run) : Texts.Get("NoActivity");
     }
 
     /// <summary>Dasselbe für die Leiste mit Symbolen statt Wörtern. Leer, wenn nichts läuft.</summary>
@@ -101,8 +107,8 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
         [
             BarSymbols.ForMode(done.Activity.Mode, tracker.NameOf(done.Activity)),
             new(BarSymbols.Done, Format(done.Run.Duration)),
-            !done.Run.FromBeginning ? new(BarSymbols.Checkpoint, "Checkpoint")
-                : IsNewBest(done.Run) ? new(BarSymbols.Best, "Neu!")
+            !done.Run.FromBeginning ? new(BarSymbols.Checkpoint, Texts.Get("Checkpoint"))
+                : IsNewBest(done.Run) ? new(BarSymbols.Best, Texts.Get("NewBestShort"))
                 : new(BarSymbols.Best, best),
         ];
     }
@@ -111,13 +117,13 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
 
     private string Describe(string name, RunResult run)
     {
-        var time = $"{name} geschafft\n{Format(run.Duration)}";
-        if (!run.FromBeginning) return $"{time} · ab Checkpoint";
-        if (IsNewBest(run)) return $"{time} · neue Bestzeit!";
+        var time = $"{Texts.Get("Cleared", name)}\n{Format(run.Duration)}";
+        if (!run.FromBeginning) return $"{time} · {Texts.Get("FromCheckpoint")}";
+        if (IsNewBest(run)) return $"{time} · {Texts.Get("NewBest")}";
         return $"{time} · {BestText()}";
     }
 
-    private string BestText() => _best is { } best ? $"Bestzeit {Format(best)}" : "Bestzeit –";
+    private string BestText() => Texts.Get("BestTime", _best is { } best ? Format(best) : "–");
 
     private static string Format(TimeSpan time) => $"{(int)time.TotalHours}:{time:mm\\:ss}";
 }

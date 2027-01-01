@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="Minimize" xml:space="preserve"><value>Minimieren</value></data>
+  <data name="Maximize" xml:space="preserve"><value>Maximieren</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="Done" xml:space="preserve"><value>Fertig</value></data>
+  <data name="Settings" xml:space="preserve"><value>Einstellungen</value></data>
+  <data name="Percent" xml:space="preserve"><value>{0} %</value></data>
+  <data name="NoKey" xml:space="preserve"><value>Keine Taste</value></data>
+  <data name="RemoveKey" xml:space="preserve"><value>Taste entfernen</value></data>
+  <data name="RemoveItem" xml:space="preserve"><value>{0} entfernen</value></data>
+  <data name="SelectItem" xml:space="preserve"><value>{0} auswählen</value></data>
+  <data name="KeyUsed" xml:space="preserve"><value>{0} ist schon vergeben: {1}</value></data>
+  <data name="KeyNotAllowed" xml:space="preserve"><value>Nimm eine F-Taste, den Ziffernblock oder eine Kombination mit Strg oder Alt.</value></data>
+  <data name="SoundMissing" xml:space="preserve"><value>Sound nicht gefunden: {0}</value></data>
+  <data name="MenuBar" xml:space="preserve"><value>Ingame-Leiste an/aus</value></data>
+  <data name="ClickThrough" xml:space="preserve"><value>Klicks durchlassen</value></data>
+  <data name="MenuRefresh" xml:space="preserve"><value>Tracker aktualisieren</value></data>
+  <data name="MenuOpenFile" xml:space="preserve"><value>settings.json öffnen (Farben, Tasten)</value></data>
+  <data name="MenuReloadFile" xml:space="preserve"><value>settings.json neu laden</value></data>
+  <data name="Exit" xml:space="preserve"><value>Beenden</value></data>
+  <data name="ClearsTitle" xml:space="preserve"><value>So oft schon geschafft</value></data>
+  <data name="Private" xml:space="preserve"><value>privat</value></data>
+  <data name="Today" xml:space="preserve"><value>Heute</value></data>
+  <data name="Week" xml:space="preserve"><value>Woche</value></data>
+  <data name="Raid" xml:space="preserve"><value>Raid</value></data>
+  <data name="Dungeon" xml:space="preserve"><value>Dungeon</value></data>
+  <data name="Raids" xml:space="preserve"><value>Raids</value></data>
+  <data name="Dungeons" xml:space="preserve"><value>Dungeons</value></data>
+  <data name="Reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="Countdown" xml:space="preserve"><value>{0} T {1} Std {2} Min</value></data>
+  <data name="CountdownShort" xml:space="preserve"><value>{0}T {1}h {2}m</value></data>
+  <data name="Pin" xml:space="preserve"><value>Anpinnen</value></data>
+  <data name="PinTip" xml:space="preserve"><value>Anpinnen: immer im Vordergrund halten</value></data>
+  <data name="UnpinTip" xml:space="preserve"><value>Angepinnt: bleibt immer im Vordergrund. Klick zum Lösen</value></data>
+  <data name="TimerToggle" xml:space="preserve"><value>Timer Start/Stopp</value></data>
+  <data name="TimerReset" xml:space="preserve"><value>Timer zurücksetzen</value></data>
+  <data name="Locked" xml:space="preserve"><value>Architect · gesperrt ({0})</value></data>
+  <data name="Updated" xml:space="preserve"><value>Stand {0}</value></data>
+  <data name="NoActivity" xml:space="preserve"><value>Kein Raid oder Dungeon aktiv</value></data>
+  <data name="ResultLoading" xml:space="preserve"><value>Ergebnis wird geladen …</value></data>
+  <data name="Cleared" xml:space="preserve"><value>{0} geschafft</value></data>
+  <data name="BestTime" xml:space="preserve"><value>Bestzeit {0}</value></data>
+  <data name="NewBest" xml:space="preserve"><value>neue Bestzeit!</value></data>
+  <data name="NewBestShort" xml:space="preserve"><value>Neu!</value></data>
+  <data name="FromCheckpoint" xml:space="preserve"><value>ab Checkpoint</value></data>
+  <data name="Checkpoint" xml:space="preserve"><value>Checkpoint</value></data>
+  <data name="LoadoutSent" xml:space="preserve"><value>„{0}“ an DIM geschickt</value></data>
+  <data name="LoadoutSentAt" xml:space="preserve"><value>„{0}“ an DIM geschickt ({1})</value></data>
+  <data name="DimNotReady" xml:space="preserve"><value>DIM ist noch nicht bereit</value></data>
+  <data name="DimNotReadyHelp" xml:space="preserve"><value>DIM ist noch nicht bereit. Warte kurz oder melde dich im DIM-Fenster an.</value></data>
+  <data name="HotkeysSaved" xml:space="preserve"><value>Loadout-Hotkeys gespeichert: {0}</value></data>
+  <data name="AutostartDenied" xml:space="preserve"><value>Windows lässt den Start mit Destiny 2 nicht zu.</value></data>
+  <data name="SettingsError" xml:space="preserve"><value>Fehler in settings.json: {0}</value></data>
+  <data name="NotSaved" xml:space="preserve"><value>Nicht gespeichert: {0}</value></data>
+  <data name="PositionNotSaved" xml:space="preserve"><value>Position nicht gespeichert: {0}</value></data>
+  <data name="BrowserFailed" xml:space="preserve"><value>Browser konnte nicht geöffnet werden: {0}</value></data>
+  <data name="EditorFailed" xml:space="preserve"><value>settings.json konnte nicht geöffnet werden: {0}</value></data>
+  <data name="EnterName" xml:space="preserve"><value>Trag in den Einstellungen deinen Bungie-Namen ein.</value></data>
+  <data name="StatusActivity" xml:space="preserve"><value>Aktivität: {0}</value></data>
+  <data name="StatusTracker" xml:space="preserve"><value>Tracker: {0}</value></data>
+  <data name="NoApiKey" xml:space="preserve"><value>Tracker: In dieser Version fehlt der API-Schlüssel.</value></data>
+  <data name="DimOpenFailed" xml:space="preserve"><value>DIM konnte nicht geöffnet werden: {0}</value></data>
+  <data name="DimStartFailed" xml:space="preserve"><value>DIM konnte nicht gestartet werden: {0}</value></data>
+  <data name="KeyTaken" xml:space="preserve"><value>Taste {0} ist schon belegt.</value></data>
+  <data name="KeyInvalid" xml:space="preserve"><value>Ungültige Taste: {0}</value></data>
+  <data name="ClicksNeedKey" xml:space="preserve"><value>Klicks durchlassen geht nur mit freier TasteKlicks.</value></data>
+  <data name="HideUpdate" xml:space="preserve"><value>Update ausblenden</value></data>
+  <data name="HideUpdateTip" xml:space="preserve"><value>Ausblenden, bis es eine neuere Version gibt</value></data>
+  <data name="UpdateAvailable" xml:space="preserve"><value>Version {0} ist da</value></data>
+  <data name="UpdateNow" xml:space="preserve"><value>Jetzt aktualisieren</value></data>
+  <data name="UpdateNowTip" xml:space="preserve"><value>Lädt die neue Version und startet Architect neu. Deine Einstellungen bleiben.</value></data>
+  <data name="UpdateDownload" xml:space="preserve"><value>Herunterladen</value></data>
+  <data name="UpdateInBrowser" xml:space="preserve"><value>Im Browser laden</value></data>
+  <data name="UpdateBrowserTip" xml:space="preserve"><value>Öffnet die Download-Seite im Browser</value></data>
+  <data name="UpdateLoading" xml:space="preserve"><value>Version {0} wird geladen …</value></data>
+  <data name="UpdateProgress" xml:space="preserve"><value>Version {0} wird geladen … {1} %</value></data>
+  <data name="UpdateInstalling" xml:space="preserve"><value>Version {0} wird eingespielt. Architect startet gleich neu.</value></data>
+  <data name="UpdateFailed" xml:space="preserve"><value>Das Update hat nicht geklappt. Die bisherige Version läuft weiter.</value></data>
+  <data name="UpdateImpossible" xml:space="preserve"><value>Update nicht möglich: {0}</value></data>
+  <data name="UpdateOffline" xml:space="preserve"><value>Der Download ist nicht erreichbar.</value></data>
+  <data name="UpdateNoChecksum" xml:space="preserve"><value>GitHub nennt keine Prüfsumme.</value></data>
+  <data name="UpdateIncomplete" xml:space="preserve"><value>Der Download ist unvollständig.</value></data>
+  <data name="UpdateBadChecksum" xml:space="preserve"><value>Die Prüfsumme stimmt nicht.</value></data>
+  <data name="UpdateDisconnected" xml:space="preserve"><value>Die Verbindung ist abgebrochen.</value></data>
+  <data name="UpdateUnpack" xml:space="preserve"><value>Der Download ließ sich nicht entpacken.</value></data>
+  <data name="UpdateNoApp" xml:space="preserve"><value>Im Download fehlt die App.</value></data>
+  <data name="UpdateOtherVersion" xml:space="preserve"><value>Im Download steckt eine andere Version.</value></data>
+  <data name="UpdateForeignFiles" xml:space="preserve"><value>Der Download enthält Dateien, die nicht hineingehören.</value></data>
+  <data name="UpdateNoStart" xml:space="preserve"><value>Die neue Version startet nicht.</value></data>
+  <data name="ErrorName" xml:space="preserve"><value>Der Name muss wie Name#1234 aussehen.</value></data>
+  <data name="ErrorPlayer" xml:space="preserve"><value>Spieler nicht gefunden.</value></data>
+  <data name="ErrorPrivate" xml:space="preserve"><value>Das Profil ist privat.</value></data>
+  <data name="ErrorMaintenance" xml:space="preserve"><value>Bungie wartet gerade die Server.</value></data>
+  <data name="ErrorBungie" xml:space="preserve"><value>Bungie meldet Fehler {0}.</value></data>
+  <data name="ErrorHttp" xml:space="preserve"><value>Der Server antwortet mit HTTP {0}.</value></data>
+  <data name="ErrorOffline" xml:space="preserve"><value>Keine Verbindung.</value></data>
+  <data name="ErrorTimeout" xml:space="preserve"><value>Keine Antwort, die Zeit ist abgelaufen.</value></data>
+  <data name="ErrorJson" xml:space="preserve"><value>Zeile {0} ist nicht lesbar.</value></data>
+  <data name="ErrorColor" xml:space="preserve"><value>Eine Farbe ist ungültig.</value></data>
+  <data name="ErrorAccess" xml:space="preserve"><value>Der Zugriff wurde verweigert.</value></data>
+  <data name="ErrorFile" xml:space="preserve"><value>Die Datei ist gesperrt oder der Datenträger voll.</value></data>
+  <data name="ErrorWebView" xml:space="preserve"><value>Die Microsoft Edge WebView2 Runtime fehlt.</value></data>
+  <data name="ErrorWindows" xml:space="preserve"><value>Windows meldet Fehler {0}.</value></data>
+  <data name="ErrorUnexpected" xml:space="preserve"><value>Unerwarteter Fehler ({0}, {1}).</value></data>
+  <data name="TitleSettings" xml:space="preserve"><value>Architect – Menü</value></data>
+  <data name="TitleBar" xml:space="preserve"><value>Architect – Leiste</value></data>
+  <data name="TitleLoadouts" xml:space="preserve"><value>Architect – Loadout-Hotkeys</value></data>
+  <data name="TabOverlay" xml:space="preserve"><value>Overlay</value></data>
+  <data name="Bar" xml:space="preserve"><value>Ingame-Leiste</value></data>
+  <data name="TabLook" xml:space="preserve"><value>Aussehen</value></data>
+  <data name="TabKeys" xml:space="preserve"><value>Tasten &amp; Sounds</value></data>
+  <data name="TabStart" xml:space="preserve"><value>Start &amp; Updates</value></data>
+  <data name="Defaults" xml:space="preserve"><value>Standard wiederherstellen</value></data>
+  <data name="DefaultsTip" xml:space="preserve"><value>Setzt nur diesen Reiter zurück. Gilt erst nach dem Speichern.</value></data>
+  <data name="BungieName" xml:space="preserve"><value>Bungie-Name</value></data>
+  <data name="Language" xml:space="preserve"><value>Sprache</value></data>
+  <data name="LanguageAuto" xml:space="preserve"><value>Automatisch</value></data>
+  <data name="LanguageTip" xml:space="preserve"><value>Automatisch: Deutsch bei deutschem Windows, sonst Englisch</value></data>
+  <data name="Show" xml:space="preserve"><value>Anzeigen</value></data>
+  <data name="Clock" xml:space="preserve"><value>Uhr</value></data>
+  <data name="Timer" xml:space="preserve"><value>Timer</value></data>
+  <data name="AutoTimer" xml:space="preserve"><value>Timer startet und stoppt von selbst</value></data>
+  <data name="AutoTimerTip" xml:space="preserve"><value>Läuft mit, sobald ein Raid oder Dungeon beginnt, und zeigt am Ende die Zeit von Bungie. Greifst du selbst ein, bleibt der Timer bis zur nächsten Aktivität bei dir.</value></data>
+  <data name="ShowActivity" xml:space="preserve"><value>Aktivität und Bestzeit</value></data>
+  <data name="ShowFireteam" xml:space="preserve"><value>Mitspieler: so oft schon geschafft</value></data>
+  <data name="ShowFireteamTip" xml:space="preserve"><value>Zeigt im laufenden Raid oder Dungeon, wie oft jeder im Einsatztrupp ihn geschafft hat, alle Schwierigkeitsgrade zusammen</value></data>
+  <data name="ShowTracker" xml:space="preserve"><value>Raid- und Dungeon-Zähler</value></data>
+  <data name="ShowReset" xml:space="preserve"><value>Wochenreset</value></data>
+  <data name="ShowDim" xml:space="preserve"><value>DIM und Loadout-Hotkeys</value></data>
+  <data name="ClickThroughKey" xml:space="preserve"><value>Klicks durchlassen (aus mit {0})</value></data>
+  <data name="ShowKey" xml:space="preserve"><value>Anzeigen (an/aus mit {0})</value></data>
+  <data name="BarOnlyInGame" xml:space="preserve"><value>Nur zeigen, wenn Destiny 2 vorne ist</value></data>
+  <data name="Top" xml:space="preserve"><value>Oben</value></data>
+  <data name="Bottom" xml:space="preserve"><value>Unten</value></data>
+  <data name="Left" xml:space="preserve"><value>Links</value></data>
+  <data name="Center" xml:space="preserve"><value>Mitte</value></data>
+  <data name="Right" xml:space="preserve"><value>Rechts</value></data>
+  <data name="OffsetX" xml:space="preserve"><value>Versatz X</value></data>
+  <data name="OffsetY" xml:space="preserve"><value>Versatz Y</value></data>
+  <data name="OffsetXTip" xml:space="preserve"><value>Positiv = nach rechts. Pfeiltasten oder Mausrad: 1 px, mit Umschalt 10 px</value></data>
+  <data name="OffsetYTip" xml:space="preserve"><value>Positiv = nach unten. Pfeiltasten oder Mausrad: 1 px, mit Umschalt 10 px</value></data>
+  <data name="MoreInfos" xml:space="preserve"><value>Zusätzliche Infos</value></data>
+  <data name="TodayTip" xml:space="preserve"><value>Raids und Dungeons heute</value></data>
+  <data name="ResetTip" xml:space="preserve"><value>Zeit bis zum Wochenreset</value></data>
+  <data name="Postmaster" xml:space="preserve"><value>Poststelle</value></data>
+  <data name="PostmasterTip" xml:space="preserve"><value>Aus DIM: Gegenstände in der Poststelle</value></data>
+  <data name="Vault" xml:space="preserve"><value>Tresor</value></data>
+  <data name="VaultTip" xml:space="preserve"><value>Aus DIM: Gegenstände im Tresor</value></data>
+  <data name="Power" xml:space="preserve"><value>Power</value></data>
+  <data name="PowerTip" xml:space="preserve"><value>Aus DIM: höchste mögliche Power</value></data>
+  <data name="Loadout" xml:space="preserve"><value>Loadout</value></data>
+  <data name="LoadoutTip" xml:space="preserve"><value>Kurze Meldung, wenn du einen Loadout-Hotkey drückst</value></data>
+  <data name="PostWarning" xml:space="preserve"><value>Warnen, wenn die Poststelle voll wird</value></data>
+  <data name="PostWarningTip" xml:space="preserve"><value>Braucht DIM. Die Warnung erscheint auch, wenn die Info „Poststelle“ aus ist.</value></data>
+  <data name="WarnFrom" xml:space="preserve"><value>Warnen ab</value></data>
+  <data name="OfSlots" xml:space="preserve"><value>von 21 Plätzen</value></data>
+  <data name="WarnPulse" xml:space="preserve"><value>Warnung pulsiert</value></data>
+  <data name="Size" xml:space="preserve"><value>Größe</value></data>
+  <data name="SizeTip" xml:space="preserve"><value>Ist auf dem Bildschirm zu wenig Platz, wird es nur so groß wie möglich.</value></data>
+  <data name="SizeOverlay" xml:space="preserve"><value>Größe des Overlays</value></data>
+  <data name="SizeBar" xml:space="preserve"><value>Größe der Ingame-Leiste</value></data>
+  <data name="Colors" xml:space="preserve"><value>Farben</value></data>
+  <data name="ColorBackground" xml:space="preserve"><value>Hintergrund</value></data>
+  <data name="ColorFrame" xml:space="preserve"><value>Rahmen</value></data>
+  <data name="ColorText" xml:space="preserve"><value>Schrift und Symbole</value></data>
+  <data name="ColorRunning" xml:space="preserve"><value>Timer läuft</value></data>
+  <data name="ColorPaused" xml:space="preserve"><value>Timer pausiert</value></data>
+  <data name="ColorBar" xml:space="preserve"><value>Hintergrund der Leiste</value></data>
+  <data name="ColorWarning" xml:space="preserve"><value>Warnung der Poststelle</value></data>
+  <data name="ColorHex" xml:space="preserve"><value>Farbe als #RRGGBB</value></data>
+  <data name="ColorPick" xml:space="preserve"><value>Farbe auswählen</value></data>
+  <data name="BarOpacity" xml:space="preserve"><value>Deckkraft der Leiste</value></data>
+  <data name="LowContrast" xml:space="preserve"><value>Die Schrift ist auf dieser Farbe kaum zu lesen. Dort nimmt Architect Schwarz oder Weiß.</value></data>
+  <data name="Keys" xml:space="preserve"><value>Tasten</value></data>
+  <data name="KeysHelp" xml:space="preserve"><value>Klick auf eine Taste und drück die neue, zum Beispiel F6 oder Strg+Alt+1.</value></data>
+  <data name="Sounds" xml:space="preserve"><value>Sounds</value></data>
+  <data name="SoundsOn" xml:space="preserve"><value>Sounds beim Timer (MP3 oder WAV)</value></data>
+  <data name="SoundStart" xml:space="preserve"><value>Start-Sound</value></data>
+  <data name="SoundStop" xml:space="preserve"><value>Stopp-Sound</value></data>
+  <data name="OnStart" xml:space="preserve"><value>Beim Start</value></data>
+  <data name="OnStop" xml:space="preserve"><value>Beim Stopp</value></data>
+  <data name="NoSound" xml:space="preserve"><value>Kein Sound</value></data>
+  <data name="Play" xml:space="preserve"><value>Anhören</value></data>
+  <data name="PlayStart" xml:space="preserve"><value>Start-Sound anhören</value></data>
+  <data name="PlayStop" xml:space="preserve"><value>Stopp-Sound anhören</value></data>
+  <data name="ChooseFile" xml:space="preserve"><value>Datei auswählen</value></data>
+  <data name="ChooseStart" xml:space="preserve"><value>Start-Sound auswählen</value></data>
+  <data name="ChooseStop" xml:space="preserve"><value>Stopp-Sound auswählen</value></data>
+  <data name="ChooseSound" xml:space="preserve"><value>Sound auswählen</value></data>
+  <data name="Volume" xml:space="preserve"><value>Lautstärke</value></data>
+  <data name="StartWithGame" xml:space="preserve"><value>Start mit Destiny 2</value></data>
+  <data name="StartWithGameOn" xml:space="preserve"><value>Architect mit Destiny 2 starten</value></data>
+  <data name="CloseWithGameOn" xml:space="preserve"><value>Architect mit Destiny 2 wieder schließen</value></data>
+  <data name="StartWithGameHelp" xml:space="preserve"><value>Zum Starten läuft nach der Windows-Anmeldung ein kleiner Teil von Architect unsichtbar mit. Er schaut nur nach, ob Destiny 2 läuft. Schaltest du es aus, ist er auch weg.</value></data>
+  <data name="Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="UpdatesSearch" xml:space="preserve"><value>Nach Updates suchen</value></data>
+  <data name="UpdatesSearchTip" xml:space="preserve"><value>Fragt auf GitHub nach der neuesten Version</value></data>
+  <data name="UpdatesClick" xml:space="preserve"><value>Update per Klick in der App</value></data>
+  <data name="UpdatesClickTip" xml:space="preserve"><value>Aus: Der Hinweis öffnet die Download-Seite im Browser</value></data>
+  <data name="UpdatesHelp" xml:space="preserve"><value>Ohne deinen Klick wird nichts geladen oder ersetzt. Deine Einstellungen bleiben erhalten.</value></data>
+  <data name="Installed" xml:space="preserve"><value>Installiert: Version {0}</value></data>
+  <data name="InvalidOffset" xml:space="preserve"><value>Der Versatz muss eine ganze Zahl sein, zum Beispiel 20 oder -15.</value></data>
+  <data name="InvalidPostLimit" xml:space="preserve"><value>Die Warnung der Poststelle braucht eine Zahl von 1 bis 21.</value></data>
+  <data name="InvalidColor" xml:space="preserve"><value>{0}: Die Farbe muss wie #1A2B3C aussehen.</value></data>
+  <data name="KeyTwice" xml:space="preserve"><value>{0} ist doppelt vergeben: {1} und {2}</value></data>
+  <data name="Inventory" xml:space="preserve"><value>Inventar</value></data>
+  <data name="Loadouts" xml:space="preserve"><value>Loadouts</value></data>
+  <data name="Optimizer" xml:space="preserve"><value>Loadout-Optimizer</value></data>
+  <data name="Organizer" xml:space="preserve"><value>Organizer</value></data>
+  <data name="Vendors" xml:space="preserve"><value>Händler</value></data>
+  <data name="Progress" xml:space="preserve"><value>Fortschritt</value></data>
+  <data name="Records" xml:space="preserve"><value>Sammlungen und Triumphe</value></data>
+  <data name="DimSettings" xml:space="preserve"><value>DIM-Einstellungen</value></data>
+  <data name="LoadoutHotkeys" xml:space="preserve"><value>Loadout-Hotkeys</value></data>
+  <data name="LoadoutsWhereShort" xml:space="preserve"><value>Loadouts wechseln geht nur im Orbit oder in sozialen Bereichen, nicht in Aktivitäten.</value></data>
+  <data name="NoHotkeys" xml:space="preserve"><value>Noch keine Tasten vergeben</value></data>
+  <data name="Edit" xml:space="preserve"><value>Bearbeiten</value></data>
+  <data name="LoadoutsHelp" xml:space="preserve"><value>Klick auf eine Taste und drück die neue, zum Beispiel F6 oder Strg+Alt+1. Mit ✕ entfernst du sie. Alles wird sofort gespeichert.</value></data>
+  <data name="LoadoutsWhere" xml:space="preserve"><value>Wechseln geht nur im Orbit oder in sozialen Bereichen wie dem Turm. In Aktivitäten lässt Bungie das nicht zu.</value></data>
+  <data name="Titan" xml:space="preserve"><value>Titan</value></data>
+  <data name="Hunter" xml:space="preserve"><value>Jäger</value></data>
+  <data name="Warlock" xml:space="preserve"><value>Warlock</value></data>
+  <data name="Playing" xml:space="preserve"><value>Spielst du gerade</value></data>
+  <data name="Search" xml:space="preserve"><value>Suchen …</value></data>
+  <data name="DimLoading" xml:space="preserve"><value>DIM wird geladen …</value></data>
+  <data name="DimSignIn" xml:space="preserve"><value>DIM ist noch nicht bereit. Öffne im DIM-Menü zuerst „Inventar“ und melde dich an.</value></data>
+  <data name="DimNoLoadouts" xml:space="preserve"><value>DIM hat die Loadouts nicht geliefert. Versuch es gleich noch einmal.</value></data>
+  <data name="NoLoadouts" xml:space="preserve"><value>Keine Loadouts gefunden</value></data>
+  <data name="ShowContent" xml:space="preserve"><value>Inhalt zeigen</value></data>
+  <data name="ContentOf" xml:space="preserve"><value>Inhalt von {0}</value></data>
+  <data name="ContentLoading" xml:space="preserve"><value>Inhalt wird geladen …</value></data>
+  <data name="ContentMissingOne" xml:space="preserve"><value>1 Gegenstand fehlt in deinem Inventar</value></data>
+  <data name="ContentMissing" xml:space="preserve"><value>{0} Gegenstände fehlen in deinem Inventar</value></data>
+  <data name="ContentUnknown" xml:space="preserve"><value>DIM kennt den Inhalt nicht.</value></data>
+</root>

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -52,9 +53,10 @@ public partial class MainWindow : Window
     private int _gameMissing;
     private Release? _latest;
     private CancellationTokenSource? _updateLoading;
-    private string _updateError = "";
+    private Message? _updateError;
     private TrackerStats? _stats;
-    private string _notice = "";
+    private Message? _status;
+    private Message? _notice;
     private DateTime _noticeUntil;
     private bool _refreshing;
     private bool _polling;
@@ -68,7 +70,7 @@ public partial class MainWindow : Window
     public MainWindow(bool updateFailed)
     {
         InitializeComponent();
-        if (updateFailed) _updateError = "Das Update hat nicht geklappt. Die bisherige Version läuft weiter.";
+        if (updateFailed) _updateError = new Message("UpdateFailed");
         _bar = new BarWindow(); // erst hier, sonst gilt die Leiste als Hauptfenster
         _fireteam = new Fireteam(_tracker, _apiKey);
         _fireteam.Changed += ShowFireteam;
@@ -100,29 +102,62 @@ public partial class MainWindow : Window
         Panel.SizeChanged += (_, _) => PlaceOverlay();
         StateChanged += (_, _) => PlaceOverlay();
         SystemEvents.DisplaySettingsChanged += Display_Changed;
+        Texts.Changed += ShowTexts;
         Closed += (_, _) =>
         {
+            Texts.Changed -= ShowTexts;
             SystemEvents.DisplaySettingsChanged -= Display_Changed;
             UnregisterHotkeys();
         };
+    }
+
+    /// <summary>Zeigt die Zeile ganz unten an. Ohne Meldung ist sie leer.</summary>
+    private void ShowStatus(Message? status)
+    {
+        _status = status;
+        StatusText.Text = status?.ToString() ?? "";
+    }
+
+    private void SetStatus(string key, params object[] values) => ShowStatus(new Message(key, values));
+
+    /// <summary>Texte, die nicht in XAML gebunden sind, in der neuen Sprache.</summary>
+    private async void ShowTexts()
+    {
+        ShowStatus(_status);
+        ShowName();
+        ShowPin();
+        ShowUpdate();
+        ShowFireteam();
+        UpdateClock();
+        if (_watcher == null) return;
+        try
+        {
+            await _watcher.LoadNameAsync();
+        }
+        catch (Exception)
+        {
+            return; // die nächste Abfrage versucht es wieder
+        }
+        UpdateClock();
     }
 
     // ---------- Einstellungen ----------
 
     private void LoadSettings()
     {
-        StatusText.Text = "";
+        ShowStatus(null);
         try
         {
             _settings = OverlaySettings.Load();
+            Texts.Use(_settings.Sprache);
             ApplyLook(_settings);
             FontFamily = new FontFamily(_settings.Schriftart);
             if (!Autostart.Set(_settings.StartMitSpiel) && _settings.StartMitSpiel)
-                StatusText.Text = "Windows lässt den Start mit Destiny 2 nicht zu.";
+                SetStatus("AutostartDenied");
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or FormatException or IOException)
         {
-            StatusText.Text = "Fehler in settings.json: " + ex.Message;
+            SetStatus("SettingsError", ex is FormatException ? new TextException("ErrorColor") : ex);
         }
 
         ClockText.Visibility = Visible(_settings.UhrAnzeigen);
@@ -263,14 +298,14 @@ public partial class MainWindow : Window
         if (_updateLoading != null) return; // zeigt gerade den Fortschritt
         var show = _settings.UpdatesSuchen && _latest?.Version > UpdateCheck.Current &&
             _latest.Version != UpdateCheck.Parse(_settings.UpdateAusgeblendet);
-        UpdateText.Text = _updateError.Length > 0 ? _updateError : $"Version {_latest?.Version} ist da";
-        UpdateButton.Content = _updateError.Length > 0 ? "Im Browser laden" : UpdatesByClick ? "Jetzt aktualisieren" : "Herunterladen";
-        UpdateButton.ToolTip = UpdatesByClick ? "Lädt die neue Version und startet Architect neu. Deine Einstellungen bleiben." : "Öffnet die Download-Seite im Browser";
+        UpdateText.Text = _updateError?.ToString() ?? Texts.Get("UpdateAvailable", _latest?.Version);
+        UpdateButton.Content = Texts.Get(_updateError != null ? "UpdateInBrowser" : UpdatesByClick ? "UpdateNow" : "UpdateDownload");
+        UpdateButton.ToolTip = Texts.Get(UpdatesByClick ? "UpdateNowTip" : "UpdateBrowserTip");
         UpdateButton.IsEnabled = true;
-        UpdateCard.Visibility = Visible(show || _updateError.Length > 0);
+        UpdateCard.Visibility = Visible(show || _updateError != null);
     }
 
-    private bool UpdatesByClick => _settings.UpdatePerKlick && _updateError.Length == 0 && _latest != null;
+    private bool UpdatesByClick => _settings.UpdatePerKlick && _updateError == null && _latest != null;
 
     private async void Update_Click(object sender, RoutedEventArgs e)
     {
@@ -288,18 +323,18 @@ public partial class MainWindow : Window
         var version = _latest!.Version;
         using var loading = new CancellationTokenSource();
         _updateLoading = loading;
-        UpdateButton.Content = "Abbrechen";
+        UpdateButton.Content = Texts.Get("Cancel");
         UpdateButton.ToolTip = null;
-        UpdateText.Text = $"Version {version} wird geladen …";
+        UpdateText.Text = Texts.Get("UpdateLoading", version);
         try
         {
             var progress = new Progress<int>(percent =>
             {
-                if (_updateLoading != null && UpdateButton.IsEnabled) UpdateText.Text = $"Version {version} wird geladen … {percent} %";
+                if (_updateLoading != null && UpdateButton.IsEnabled) UpdateText.Text = Texts.Get("UpdateProgress", version, percent);
             });
             var folder = await Updater.DownloadAsync(_latest, progress, loading.Token);
             UpdateButton.IsEnabled = false;
-            UpdateText.Text = $"Version {version} wird eingespielt. Architect startet gleich neu.";
+            UpdateText.Text = Texts.Get("UpdateInstalling", version);
             await Updater.StartInstallerAsync(folder);
             ((App)Application.Current).CloseForUpdate();
             return;
@@ -309,9 +344,9 @@ public partial class MainWindow : Window
             // Der Benutzer hat abgebrochen
         }
         catch (Exception ex) when (ex is UpdateException or HttpRequestException or IOException or UnauthorizedAccessException
-            or InvalidDataException or System.ComponentModel.Win32Exception)
+            or InvalidDataException or Win32Exception)
         {
-            _updateError = "Update nicht möglich: " + (ex is HttpRequestException ? "Der Download ist nicht erreichbar." : ex.Message);
+            _updateError = new Message("UpdateImpossible", ex is HttpRequestException ? new TextException("UpdateOffline") : ex);
         }
         _updateLoading = null;
         ShowUpdate();
@@ -320,7 +355,7 @@ public partial class MainWindow : Window
     private void HideUpdate_Click(object sender, RoutedEventArgs e)
     {
         _updateLoading?.Cancel();
-        _updateError = "";
+        _updateError = null;
         var version = _latest?.Version.ToString() ?? "";
         try
         {
@@ -328,7 +363,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
         {
-            StatusText.Text = "Nicht gespeichert: " + ex.Message;
+            SetStatus("NotSaved", ex);
         }
         _settings.UpdateAusgeblendet = version;
         ShowUpdate();
@@ -340,9 +375,9 @@ public partial class MainWindow : Window
         {
             Process.Start(new ProcessStartInfo(UpdateCheck.DownloadPage) { UseShellExecute = true });
         }
-        catch (System.ComponentModel.Win32Exception ex)
+        catch (Win32Exception ex)
         {
-            StatusText.Text = "Browser konnte nicht geöffnet werden: " + ex.Message;
+            SetStatus("BrowserFailed", ex);
         }
     }
 
@@ -350,15 +385,16 @@ public partial class MainWindow : Window
 
     private void UpdateClock()
     {
-        ClockText.Text = DateTime.Now.ToString("HH:mm:ss");
+        ClockTime.Text = Texts.Time(DateTime.Now, seconds: true);
+        ClockHalf.Text = Texts.HalfOfDay(DateTime.Now);
         TimerText.Text = _timer.Elapsed.ToString(@"hh\:mm\:ss");
         TimerText.Foreground = _timer.IsRunning ? _timerRunning : _timerPaused;
         TimerButton.Content = _timer.IsRunning ? "\uE769" : "\uE768"; // Pause : Start
 
-        ActivityText.Text = _watcher?.Text(DateTimeOffset.Now) ?? "Kein Raid oder Dungeon aktiv";
+        ActivityText.Text = _watcher?.Text(DateTimeOffset.Now) ?? Texts.Get("NoActivity");
         if (_bar.IsVisible) UpdateBar();
         var untilReset = BungieTracker.WeekStart(DateTimeOffset.Now).AddDays(7) - DateTimeOffset.Now;
-        ResetText.Text = $"{untilReset.Days} T {untilReset.Hours} Std {untilReset.Minutes} Min";
+        ResetText.Text = Texts.Get("Countdown", untilReset.Days, untilReset.Hours, untilReset.Minutes);
     }
 
     private void ToggleTimer()
@@ -380,7 +416,7 @@ public partial class MainWindow : Window
         var fullPath = Path.GetFullPath(path, AppContext.BaseDirectory);
         if (!File.Exists(fullPath))
         {
-            StatusText.Text = "Sound nicht gefunden: " + path;
+            SetStatus("SoundMissing", path);
             return;
         }
         _player.Open(new Uri(fullPath));
@@ -395,7 +431,7 @@ public partial class MainWindow : Window
         if (_settings.BungieName.Length == 0)
         {
             if (_settings.TrackerAnzeigen || NeedsActivity)
-                StatusText.Text = "Trag in den Einstellungen deinen Bungie-Namen ein.";
+                SetStatus("EnterName");
             return;
         }
         await RefreshTracker();
@@ -413,7 +449,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Aktivität: " + ex.Message;
+            SetStatus("StatusActivity", ex);
         }
         finally
         {
@@ -427,7 +463,7 @@ public partial class MainWindow : Window
     private void ShowFireteam()
     {
         var show = _settings.MitspielerAnzeigen && _fireteam.Rows.Count > 0;
-        FireteamList.ItemsSource = _fireteam.Rows;
+        FireteamList.ItemsSource = _fireteam.Rows.ToList(); // eine neue Liste, damit sie neu gezeichnet wird
         FireteamPanel.Visibility = Visible(show);
         FireteamTitle.Margin = new Thickness(0, _settings.AktivitaetAnzeigen ? 6 : 0, 0, 2);
         ActivityCard.Visibility = Visible(show || _settings.AktivitaetAnzeigen);
@@ -438,7 +474,7 @@ public partial class MainWindow : Window
         if (!NeedsTracker || _settings.BungieName.Length == 0 || _refreshing) return;
         if (_apiKey.Length == 0)
         {
-            StatusText.Text = "Tracker: In dieser Version fehlt der API-Schlüssel.";
+            SetStatus("NoApiKey");
             return;
         }
 
@@ -451,11 +487,11 @@ public partial class MainWindow : Window
             RaidsWeek.Text = stats.RaidsWeek.ToString();
             DungeonsToday.Text = stats.DungeonsToday.ToString();
             DungeonsWeek.Text = stats.DungeonsWeek.ToString();
-            StatusText.Text = $"Stand {DateTime.Now:HH:mm}";
+            SetStatus("Updated", DateTime.Now);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Tracker: " + ex.Message;
+            SetStatus("StatusTracker", ex);
         }
         finally
         {
@@ -490,7 +526,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
         {
             EndPreview();
-            StatusText.Text = "Nicht gespeichert: " + ex.Message;
+            SetStatus("NotSaved", ex);
             return;
         }
         LoadSettings();
@@ -498,9 +534,10 @@ public partial class MainWindow : Window
         if (StatusText.Text.Length == 0) await RefreshAll(); // Fehlermeldung nicht überschreiben
     }
 
-    /// <summary>Zeigt Farben, Größe und Position, ohne sie zu speichern.</summary>
+    /// <summary>Zeigt Sprache, Farben, Größe und Position, ohne sie zu speichern.</summary>
     private void Preview(OverlaySettings settings)
     {
+        Texts.Use(settings.Sprache);
         try
         {
             ApplyLook(settings);
@@ -550,7 +587,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = "DIM konnte nicht geöffnet werden: " + ex.Message;
+            SetStatus("DimOpenFailed", ex);
         }
     }
 
@@ -564,7 +601,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = "DIM konnte nicht gestartet werden: " + ex.Message;
+            SetStatus("DimStartFailed", ex);
         }
     }
 
@@ -583,11 +620,11 @@ public partial class MainWindow : Window
         {
             OverlaySettings.Update(s => s.LoadoutHotkeys = hotkeys);
             _settings.LoadoutHotkeys = hotkeys;
-            StatusText.Text = $"Loadout-Hotkeys gespeichert: {hotkeys.Count}";
+            SetStatus("HotkeysSaved", hotkeys.Count);
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
         {
-            StatusText.Text = "Nicht gespeichert: " + ex.Message;
+            SetStatus("NotSaved", ex);
         }
     }
 
@@ -595,20 +632,20 @@ public partial class MainWindow : Window
     {
         if (_dim is not { Connected: true })
         {
-            StatusText.Text = "DIM ist noch nicht bereit. Warte kurz oder melde dich im DIM-Fenster an.";
-            ShowNotice("DIM ist noch nicht bereit");
+            SetStatus("DimNotReadyHelp");
+            ShowNotice(new Message("DimNotReady"));
             StartDimInBackground();
             return;
         }
         _dim.Equip(hotkey.Loadout, hotkey.Charakter);
-        StatusText.Text = $"„{hotkey.Name}“ an DIM geschickt ({DateTime.Now:HH:mm:ss})";
-        ShowNotice($"„{hotkey.Name}“ an DIM geschickt");
+        SetStatus("LoadoutSentAt", hotkey.Name, DateTime.Now);
+        ShowNotice(new Message("LoadoutSent", hotkey.Name));
     }
 
     /// <summary>Zeigt für einige Sekunden eine Meldung in der Leiste.</summary>
-    private void ShowNotice(string text)
+    private void ShowNotice(Message notice)
     {
-        _notice = text;
+        _notice = notice;
         _noticeUntil = DateTime.Now.AddSeconds(6);
     }
 
@@ -638,11 +675,11 @@ public partial class MainWindow : Window
             var gesture = (KeyGesture)new KeyGestureConverter().ConvertFromInvariantString(text)!;
             var key = (uint)KeyInterop.VirtualKeyFromKey(gesture.Key);
             if (RegisterHotKey(new WindowInteropHelper(this).Handle, id, (uint)gesture.Modifiers | ModNoRepeat, key)) return true;
-            StatusText.Text = $"Taste {text} ist schon belegt.";
+            SetStatus("KeyTaken", text);
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
         {
-            StatusText.Text = $"Ungültige Taste: {text}";
+            SetStatus("KeyInvalid", text);
         }
         return false;
     }
@@ -694,7 +731,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
         {
-            StatusText.Text = "Nicht gespeichert: " + ex.Message;
+            SetStatus("NotSaved", ex);
         }
         _settings.KlicksDurchlassen = enable;
         ApplyClickThrough();
@@ -702,16 +739,18 @@ public partial class MainWindow : Window
 
     private void ApplyClickThrough()
     {
-        // Ohne funktionierende Taste käme man nicht mehr an das Overlay heran.
-        var enable = _settings.KlicksDurchlassen && _clicksHotkeyWorks;
-        if (_settings.KlicksDurchlassen && !_clicksHotkeyWorks)
-            StatusText.Text = "Klicks durchlassen geht nur mit freier TasteKlicks.";
+        if (_settings.KlicksDurchlassen && !_clicksHotkeyWorks) SetStatus("ClicksNeedKey");
 
         var handle = new WindowInteropHelper(this).Handle;
         var style = GetWindowLong(handle, GwlExStyle);
-        SetWindowLong(handle, GwlExStyle, enable ? style | WsExTransparent : style & ~WsExTransparent);
-        NameText.Text = enable ? $"Architect · gesperrt ({_settings.TasteKlicks})" : "Architect";
+        SetWindowLong(handle, GwlExStyle, LetsClicksThrough ? style | WsExTransparent : style & ~WsExTransparent);
+        ShowName();
     }
+
+    // Ohne funktionierende Taste käme man nicht mehr an das Overlay heran.
+    private bool LetsClicksThrough => _settings.KlicksDurchlassen && _clicksHotkeyWorks;
+
+    private void ShowName() => NameText.Text = LetsClicksThrough ? Texts.Get("Locked", _settings.TasteKlicks) : "Architect";
 
     private void TogglePin()
     {
@@ -722,7 +761,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
         {
-            StatusText.Text = "Nicht gespeichert: " + ex.Message;
+            SetStatus("NotSaved", ex);
         }
         _settings.Angepinnt = pin;
         ApplyPin();
@@ -734,11 +773,15 @@ public partial class MainWindow : Window
         var pin = _settings.Angepinnt;
         Topmost = pin;
         if (_dim != null) _dim.KeepInFront = pin;
+        ShowPin();
+    }
+
+    private void ShowPin()
+    {
+        var pin = _settings.Angepinnt;
         PinButton.IsChecked = pin;
         PinButton.Content = pin ? "\uE840" : "\uE718"; // gefüllte : leere Stecknadel
-        PinButton.ToolTip = pin
-            ? "Angepinnt: bleibt immer im Vordergrund. Klick zum Lösen"
-            : "Anpinnen: immer im Vordergrund halten";
+        PinButton.ToolTip = Texts.Get(pin ? "UnpinTip" : "PinTip");
     }
 
     private void ToggleBar()
@@ -750,7 +793,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
         {
-            StatusText.Text = "Nicht gespeichert: " + ex.Message;
+            SetStatus("NotSaved", ex);
         }
         _settings.LeisteAnzeigen = show;
         ApplyBar();
@@ -792,10 +835,10 @@ public partial class MainWindow : Window
         if (BarShows("Reset"))
         {
             var left = BungieTracker.WeekStart(DateTimeOffset.Now).AddDays(7) - DateTimeOffset.Now;
-            infos.Add(new(BarSymbols.Reset, $"{left.Days}T {left.Hours}h {left.Minutes}m"));
+            infos.Add(new(BarSymbols.Reset, Texts.Get("CountdownShort", left.Days, left.Hours, left.Minutes)));
         }
-        if (BarShows("Uhr")) infos.Add(new(BarSymbols.Clock, DateTime.Now.ToString("HH:mm")));
-        if (BarShows("Loadout") && DateTime.Now < _noticeUntil) infos.Add(new(BarSymbols.Notice, _notice));
+        if (BarShows("Uhr")) infos.Add(new(BarSymbols.Clock, Texts.Time(DateTime.Now, seconds: false) + Texts.HalfOfDay(DateTime.Now)));
+        if (BarShows("Loadout") && _notice != null && DateTime.Now < _noticeUntil) infos.Add(new(BarSymbols.Notice, _notice.ToString()));
         return infos;
     }
 
@@ -813,7 +856,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
         {
-            StatusText.Text = "Position nicht gespeichert: " + ex.Message;
+            SetStatus("PositionNotSaved", ex);
         }
     }
 
@@ -829,8 +872,17 @@ public partial class MainWindow : Window
 
     private async void RefreshTracker_Click(object sender, RoutedEventArgs e) => await RefreshAll();
 
-    private void OpenSettings_Click(object sender, RoutedEventArgs e) =>
-        Process.Start("notepad.exe", $"\"{OverlaySettings.FilePath}\"");
+    private void OpenSettings_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start("notepad.exe", $"\"{OverlaySettings.FilePath}\"");
+        }
+        catch (Win32Exception ex)
+        {
+            SetStatus("EditorFailed", ex);
+        }
+    }
 
     private async void ReloadSettings_Click(object sender, RoutedEventArgs e)
     {

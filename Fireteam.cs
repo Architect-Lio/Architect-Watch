@@ -7,7 +7,13 @@ namespace Architect;
 public record PartyMember(string Id, string Name);
 
 /// <summary>Eine Zeile der Anzeige: "12×", "privat", "–" bei Fehlern oder "…", solange geladen wird.</summary>
-public record ClearRow(string Name, string Clears);
+public record ClearRow(string Name, string Clears)
+{
+    /// <summary>Steht für ein verborgenes Profil und wird erst beim Anzeigen übersetzt.</summary>
+    public const string Private = "private";
+
+    public string Text => Clears == Private ? Texts.Get("Private") : Clears;
+}
 
 /// <summary>Zeigt, wie oft jeder im Einsatztrupp den laufenden Raid oder Dungeon schon geschafft hat.</summary>
 public class Fireteam(BungieTracker tracker, string apiKey)
@@ -68,7 +74,7 @@ public class Fireteam(BungieTracker tracker, string apiKey)
             }
             catch (BungieException ex) when (ex.IsPrivate)
             {
-                text = _known[(player.Id, activity)] = "privat";
+                text = _known[(player.Id, activity)] = ClearRow.Private;
             }
             catch (Exception ex) when (IsExpected(ex))
             {
@@ -97,5 +103,5 @@ public class Fireteam(BungieTracker tracker, string apiKey)
     public void Forget() => _known.Clear();
 
     private static bool IsExpected(Exception ex) => ex is HttpRequestException or OperationCanceledException or JsonException
-        or InvalidOperationException or KeyNotFoundException or FormatException or System.IO.IOException;
+        or InvalidOperationException or TextException or KeyNotFoundException or FormatException or System.IO.IOException;
 }

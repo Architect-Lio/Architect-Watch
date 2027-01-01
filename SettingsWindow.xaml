@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Architect"
-        Title="Architect – Menü" Style="{StaticResource PanelWindow}"
+        Title="{local:Text TitleSettings}" Style="{StaticResource PanelWindow}"
         SizeToContent="WidthAndHeight" WindowStartupLocation="CenterScreen"
         MouseLeftButtonDown="Window_MouseLeftButtonDown">
     <Grid>
@@ -14,22 +14,22 @@
         <DockPanel x:Name="Layout" Margin="12">
         <!-- Die Reihenfolge der Reiter ist die der Seiten weiter unten -->
         <StackPanel x:Name="Tabs" DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8">
-            <RadioButton Style="{StaticResource Tab}" Content="Overlay" Checked="Tab_Checked" />
-            <RadioButton Style="{StaticResource Tab}" Content="Ingame-Leiste" Checked="Tab_Checked" />
-            <RadioButton Style="{StaticResource Tab}" Content="Aussehen" Checked="Tab_Checked" />
-            <RadioButton Style="{StaticResource Tab}" Content="Tasten &amp; Sounds" Checked="Tab_Checked" />
-            <RadioButton Style="{StaticResource Tab}" Content="Start &amp; Updates" Checked="Tab_Checked" />
+            <RadioButton Style="{StaticResource Tab}" Content="{local:Text TabOverlay}" Checked="Tab_Checked" />
+            <RadioButton Style="{StaticResource Tab}" Content="{local:Text Bar}" Checked="Tab_Checked" />
+            <RadioButton Style="{StaticResource Tab}" Content="{local:Text TabLook}" Checked="Tab_Checked" />
+            <RadioButton Style="{StaticResource Tab}" Content="{local:Text TabKeys}" Checked="Tab_Checked" />
+            <RadioButton Style="{StaticResource Tab}" Content="{local:Text TabStart}" Checked="Tab_Checked" />
         </StackPanel>
 
         <!-- Speichern und Abbrechen gelten für alle Reiter -->
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock x:Name="ErrorText" Foreground="#FF8A8A" FontSize="12" TextWrapping="Wrap" Margin="4,0,4,6" MinHeight="16" />
             <DockPanel>
-                <Button DockPanel.Dock="Left" Style="{StaticResource Pill}" Content="Standard wiederherstellen" Click="Reset_Click"
-                        ToolTip="Setzt nur diesen Reiter zurück. Gilt erst nach dem Speichern." />
+                <Button DockPanel.Dock="Left" Style="{StaticResource Pill}" Content="{local:Text Defaults}" Click="Reset_Click"
+                        ToolTip="{local:Text DefaultsTip}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Style="{StaticResource Pill}" Content="Abbrechen" IsCancel="True" Margin="0,0,8,0" />
-                    <Button Style="{StaticResource Pill}" Content="Speichern" IsDefault="True" Click="Save_Click" />
+                    <Button Style="{StaticResource Pill}" Content="{local:Text Cancel}" IsCancel="True" Margin="0,0,8,0" />
+                    <Button Style="{StaticResource Pill}" Content="{local:Text Save}" IsDefault="True" Click="Save_Click" />
                 </StackPanel>
             </DockPanel>
         </StackPanel>
@@ -40,24 +40,33 @@
         <StackPanel>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Bungie-Name" FontSize="20" Margin="0,0,0,6" />
+                    <TextBlock Text="{local:Text BungieName}" FontSize="20" Margin="0,0,0,6" />
                     <TextBox x:Name="NameBox" Style="{StaticResource Input}" Tag="Name#1234" />
+                    <!-- Tag = Wert in settings.json. Jede Sprache heißt in jeder Sprache gleich. -->
+                    <DockPanel Margin="0,8,0,0" ToolTip="{local:Text LanguageTip}">
+                        <StackPanel x:Name="Languages" DockPanel.Dock="Right" Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource Tab}" GroupName="Language" Tag="Automatisch" Content="{local:Text LanguageAuto}" />
+                            <RadioButton Style="{StaticResource Tab}" GroupName="Language" Tag="Deutsch" Content="Deutsch" />
+                            <RadioButton Style="{StaticResource Tab}" GroupName="Language" Tag="English" Content="English" />
+                        </StackPanel>
+                        <TextBlock Text="{local:Text Language}" VerticalAlignment="Center" />
+                    </DockPanel>
                 </StackPanel>
             </Border>
 
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Anzeigen" FontSize="20" Margin="0,0,0,4" />
-                    <CheckBox x:Name="ClockBox" Style="{StaticResource Toggle}" Content="Uhr" />
-                    <CheckBox x:Name="TimerBox" Style="{StaticResource Toggle}" Content="Timer" />
-                    <CheckBox x:Name="AutoTimerBox" Style="{StaticResource Toggle}" Content="Timer startet und stoppt von selbst"
-                              ToolTip="Läuft mit, sobald ein Raid oder Dungeon beginnt, und zeigt am Ende die Zeit von Bungie. Greifst du selbst ein, bleibt der Timer bis zur nächsten Aktivität bei dir." />
-                    <CheckBox x:Name="ActivityBox" Style="{StaticResource Toggle}" Content="Aktivität und Bestzeit" />
-                    <CheckBox x:Name="FireteamBox" Style="{StaticResource Toggle}" Content="Mitspieler: so oft schon geschafft"
-                              ToolTip="Zeigt im laufenden Raid oder Dungeon, wie oft jeder im Einsatztrupp ihn geschafft hat, alle Schwierigkeitsgrade zusammen" />
-                    <CheckBox x:Name="TrackerBox" Style="{StaticResource Toggle}" Content="Raid- und Dungeon-Zähler" />
-                    <CheckBox x:Name="ResetBox" Style="{StaticResource Toggle}" Content="Wochenreset" />
-                    <CheckBox x:Name="DimBox" Style="{StaticResource Toggle}" Content="DIM und Loadout-Hotkeys" />
+                    <TextBlock Text="{local:Text Show}" FontSize="20" Margin="0,0,0,4" />
+                    <CheckBox x:Name="ClockBox" Style="{StaticResource Toggle}" Content="{local:Text Clock}" />
+                    <CheckBox x:Name="TimerBox" Style="{StaticResource Toggle}" Content="{local:Text Timer}" />
+                    <CheckBox x:Name="AutoTimerBox" Style="{StaticResource Toggle}" Content="{local:Text AutoTimer}"
+                              ToolTip="{local:Text AutoTimerTip}" />
+                    <CheckBox x:Name="ActivityBox" Style="{StaticResource Toggle}" Content="{local:Text ShowActivity}" />
+                    <CheckBox x:Name="FireteamBox" Style="{StaticResource Toggle}" Content="{local:Text ShowFireteam}"
+                              ToolTip="{local:Text ShowFireteamTip}" />
+                    <CheckBox x:Name="TrackerBox" Style="{StaticResource Toggle}" Content="{local:Text ShowTracker}" />
+                    <CheckBox x:Name="ResetBox" Style="{StaticResource Toggle}" Content="{local:Text ShowReset}" />
+                    <CheckBox x:Name="DimBox" Style="{StaticResource Toggle}" Content="{local:Text ShowDim}" />
                     <CheckBox x:Name="ClicksBox" Style="{StaticResource Toggle}" />
                 </StackPanel>
             </Border>
@@ -66,58 +75,59 @@
         <StackPanel>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Ingame-Leiste" FontSize="20" Margin="0,0,0,4" />
+                    <TextBlock Text="{local:Text Bar}" FontSize="20" Margin="0,0,0,4" />
                     <CheckBox x:Name="BarBox" Style="{StaticResource Toggle}" />
-                    <CheckBox x:Name="BarGameBox" Style="{StaticResource Toggle}" Content="Nur zeigen, wenn Destiny 2 vorne ist" />
+                    <CheckBox x:Name="BarGameBox" Style="{StaticResource Toggle}" Content="{local:Text BarOnlyInGame}" />
                     <UniformGrid Rows="1" Margin="0,4,0,0">
-                        <RadioButton x:Name="BarTop" Style="{StaticResource Tab}" GroupName="Edge" Content="Oben" />
-                        <RadioButton x:Name="BarBottom" Style="{StaticResource Tab}" GroupName="Edge" Content="Unten" />
+                        <RadioButton x:Name="BarTop" Style="{StaticResource Tab}" GroupName="Edge" Content="{local:Text Top}" />
+                        <RadioButton x:Name="BarBottom" Style="{StaticResource Tab}" GroupName="Edge" Content="{local:Text Bottom}" />
                     </UniformGrid>
+                    <!-- Tag = Wert in settings.json -->
                     <UniformGrid x:Name="BarSides" Rows="1" Margin="0,4,0,0">
-                        <RadioButton Style="{StaticResource Tab}" GroupName="Side" Content="Links" />
-                        <RadioButton Style="{StaticResource Tab}" GroupName="Side" Content="Mitte" />
-                        <RadioButton Style="{StaticResource Tab}" GroupName="Side" Content="Rechts" />
+                        <RadioButton Style="{StaticResource Tab}" GroupName="Side" Tag="Links" Content="{local:Text Left}" />
+                        <RadioButton Style="{StaticResource Tab}" GroupName="Side" Tag="Mitte" Content="{local:Text Center}" />
+                        <RadioButton Style="{StaticResource Tab}" GroupName="Side" Tag="Rechts" Content="{local:Text Right}" />
                     </UniformGrid>
                     <UniformGrid Rows="1" Margin="0,8,0,0">
-                        <DockPanel ToolTip="Positiv = nach rechts. Pfeiltasten oder Mausrad: 1 px, mit Umschalt 10 px" Margin="0,0,12,0">
+                        <DockPanel ToolTip="{local:Text OffsetXTip}" Margin="0,0,12,0">
                             <TextBlock DockPanel.Dock="Right" Text="px" Opacity="0.6" VerticalAlignment="Center" Margin="5,0,2,0" />
                             <TextBox x:Name="OffsetXBox" DockPanel.Dock="Right" Style="{StaticResource Input}" Width="76" Padding="8,3"
                                      HorizontalContentAlignment="Right" TextChanged="Offset_Changed" PreviewKeyDown="Offset_KeyDown"
-                                     PreviewMouseWheel="Offset_Wheel" AutomationProperties.Name="Versatz X" />
-                            <TextBlock Text="Versatz X" VerticalAlignment="Center" />
+                                     PreviewMouseWheel="Offset_Wheel" AutomationProperties.Name="{local:Text OffsetX}" />
+                            <TextBlock Text="{local:Text OffsetX}" VerticalAlignment="Center" />
                         </DockPanel>
-                        <DockPanel ToolTip="Positiv = nach unten. Pfeiltasten oder Mausrad: 1 px, mit Umschalt 10 px" Margin="12,0,0,0">
+                        <DockPanel ToolTip="{local:Text OffsetYTip}" Margin="12,0,0,0">
                             <TextBlock DockPanel.Dock="Right" Text="px" Opacity="0.6" VerticalAlignment="Center" Margin="5,0,2,0" />
                             <TextBox x:Name="OffsetYBox" DockPanel.Dock="Right" Style="{StaticResource Input}" Width="76" Padding="8,3"
                                      HorizontalContentAlignment="Right" TextChanged="Offset_Changed" PreviewKeyDown="Offset_KeyDown"
-                                     PreviewMouseWheel="Offset_Wheel" AutomationProperties.Name="Versatz Y" />
-                            <TextBlock Text="Versatz Y" VerticalAlignment="Center" />
+                                     PreviewMouseWheel="Offset_Wheel" AutomationProperties.Name="{local:Text OffsetY}" />
+                            <TextBlock Text="{local:Text OffsetY}" VerticalAlignment="Center" />
                         </DockPanel>
                     </UniformGrid>
-                    <TextBlock Text="Zusätzliche Infos" Margin="0,8,0,4" />
+                    <TextBlock Text="{local:Text MoreInfos}" Margin="0,8,0,4" />
                     <!-- Tag = Name in settings.json -->
                     <UniformGrid x:Name="BarInfos" Columns="4">
-                        <ToggleButton Style="{StaticResource Chip}" Content="Uhr" Tag="Uhr" />
-                        <ToggleButton Style="{StaticResource Chip}" Content="Heute" Tag="Heute" ToolTip="Raids und Dungeons heute" />
-                        <ToggleButton Style="{StaticResource Chip}" Content="Reset" Tag="Reset" ToolTip="Zeit bis zum Wochenreset" />
-                        <ToggleButton Style="{StaticResource Chip}" Content="Poststelle" Tag="Post" ToolTip="Aus DIM: Gegenstände in der Poststelle" />
-                        <ToggleButton Style="{StaticResource Chip}" Content="Tresor" Tag="Tresor" ToolTip="Aus DIM: Gegenstände im Tresor" />
-                        <ToggleButton Style="{StaticResource Chip}" Content="Power" Tag="Power" ToolTip="Aus DIM: höchste mögliche Power" />
-                        <ToggleButton Style="{StaticResource Chip}" Content="Loadout" Tag="Loadout" ToolTip="Kurze Meldung, wenn du einen Loadout-Hotkey drückst" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="{local:Text Clock}" Tag="Uhr" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="{local:Text Today}" Tag="Heute" ToolTip="{local:Text TodayTip}" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="{local:Text Reset}" Tag="Reset" ToolTip="{local:Text ResetTip}" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="{local:Text Postmaster}" Tag="Post" ToolTip="{local:Text PostmasterTip}" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="{local:Text Vault}" Tag="Tresor" ToolTip="{local:Text VaultTip}" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="{local:Text Power}" Tag="Power" ToolTip="{local:Text PowerTip}" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="{local:Text Loadout}" Tag="Loadout" ToolTip="{local:Text LoadoutTip}" />
                     </UniformGrid>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <CheckBox x:Name="PostBox" Style="{StaticResource Toggle}" Content="Warnen, wenn die Poststelle voll wird"
-                              ToolTip="Braucht DIM. Die Warnung erscheint auch, wenn die Info „Poststelle“ aus ist." />
+                    <CheckBox x:Name="PostBox" Style="{StaticResource Toggle}" Content="{local:Text PostWarning}"
+                              ToolTip="{local:Text PostWarningTip}" />
                     <DockPanel Margin="0,3">
-                        <TextBlock DockPanel.Dock="Right" Text="von 21 Plätzen" Opacity="0.6" VerticalAlignment="Center" Margin="6,0,2,0" />
+                        <TextBlock DockPanel.Dock="Right" Text="{local:Text OfSlots}" Opacity="0.6" VerticalAlignment="Center" Margin="6,0,2,0" />
                         <TextBox x:Name="PostLimitBox" DockPanel.Dock="Right" Style="{StaticResource Input}" Width="56" Padding="8,3"
-                                 HorizontalContentAlignment="Right" AutomationProperties.Name="Warnen ab" />
-                        <TextBlock Text="Warnen ab" VerticalAlignment="Center" />
+                                 HorizontalContentAlignment="Right" AutomationProperties.Name="{local:Text WarnFrom}" />
+                        <TextBlock Text="{local:Text WarnFrom}" VerticalAlignment="Center" />
                     </DockPanel>
-                    <CheckBox x:Name="PulseBox" Style="{StaticResource Toggle}" Content="Warnung pulsiert" />
+                    <CheckBox x:Name="PulseBox" Style="{StaticResource Toggle}" Content="{local:Text WarnPulse}" />
                 </StackPanel>
             </Border>
         </StackPanel>
@@ -125,45 +135,45 @@
         <StackPanel>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Größe" FontSize="20" Margin="0,0,0,4" />
-                    <DockPanel Margin="0,3" ToolTip="Passt das Overlay nicht auf den Bildschirm, wird es nur so groß wie möglich.">
+                    <TextBlock Text="{local:Text Size}" FontSize="20" Margin="0,0,0,4" />
+                    <DockPanel Margin="0,3" ToolTip="{local:Text SizeTip}">
                         <TextBlock x:Name="OverlaySizeText" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center" />
                         <Slider x:Name="OverlaySizeSlider" DockPanel.Dock="Right" Width="200" Minimum="75" Maximum="200" LargeChange="25" SmallChange="5"
                                 IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="Size_Changed" VerticalAlignment="Center"
-                                AutomationProperties.Name="Größe des Overlays" />
-                        <TextBlock Text="Overlay" VerticalAlignment="Center" />
+                                AutomationProperties.Name="{local:Text SizeOverlay}" />
+                        <TextBlock Text="{local:Text TabOverlay}" VerticalAlignment="Center" />
                     </DockPanel>
-                    <DockPanel Margin="0,3" ToolTip="Passt die Leiste nicht auf den Bildschirm, wird sie nur so groß wie möglich.">
+                    <DockPanel Margin="0,3" ToolTip="{local:Text SizeTip}">
                         <TextBlock x:Name="BarSizeText" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center" />
                         <Slider x:Name="BarSizeSlider" DockPanel.Dock="Right" Width="200" Minimum="75" Maximum="200" LargeChange="25" SmallChange="5"
                                 IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="Size_Changed" VerticalAlignment="Center"
-                                AutomationProperties.Name="Größe der Ingame-Leiste" />
-                        <TextBlock Text="Ingame-Leiste" VerticalAlignment="Center" />
+                                AutomationProperties.Name="{local:Text SizeBar}" />
+                        <TextBlock Text="{local:Text Bar}" VerticalAlignment="Center" />
                     </DockPanel>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Farben" FontSize="20" Margin="0,0,0,4" />
-                    <local:ColorField x:Name="BackgroundColor" Label="Hintergrund" />
-                    <local:ColorField x:Name="FrameColor" Label="Rahmen" />
-                    <local:ColorField x:Name="TextColor" Label="Schrift und Symbole" />
-                    <local:ColorField x:Name="ClockColor" Label="Uhr" />
-                    <local:ColorField x:Name="RunningColor" Label="Timer läuft" />
-                    <local:ColorField x:Name="PausedColor" Label="Timer pausiert" />
+                    <TextBlock Text="{local:Text Colors}" FontSize="20" Margin="0,0,0,4" />
+                    <local:ColorField x:Name="BackgroundColor" Label="{local:Text ColorBackground}" />
+                    <local:ColorField x:Name="FrameColor" Label="{local:Text ColorFrame}" />
+                    <local:ColorField x:Name="TextColor" Label="{local:Text ColorText}" />
+                    <local:ColorField x:Name="ClockColor" Label="{local:Text Clock}" />
+                    <local:ColorField x:Name="RunningColor" Label="{local:Text ColorRunning}" />
+                    <local:ColorField x:Name="PausedColor" Label="{local:Text ColorPaused}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Ingame-Leiste" FontSize="20" Margin="0,0,0,4" />
-                    <local:ColorField x:Name="BarColor" Label="Hintergrund der Leiste" />
-                    <local:ColorField x:Name="WarnColor" Label="Warnung der Poststelle" />
+                    <TextBlock Text="{local:Text Bar}" FontSize="20" Margin="0,0,0,4" />
+                    <local:ColorField x:Name="BarColor" Label="{local:Text ColorBar}" />
+                    <local:ColorField x:Name="WarnColor" Label="{local:Text ColorWarning}" />
                     <DockPanel Margin="0,3">
                         <TextBlock x:Name="OpacityText" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center" />
                         <Slider x:Name="OpacitySlider" DockPanel.Dock="Right" Width="200" Minimum="0" Maximum="100" LargeChange="10"
                                 IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="Opacity_Changed" VerticalAlignment="Center"
-                                AutomationProperties.Name="Deckkraft der Leiste" />
-                        <TextBlock Text="Deckkraft der Leiste" VerticalAlignment="Center" />
+                                AutomationProperties.Name="{local:Text BarOpacity}" />
+                        <TextBlock Text="{local:Text BarOpacity}" VerticalAlignment="Center" />
                     </DockPanel>
                 </StackPanel>
             </Border>
@@ -173,40 +183,40 @@
         <StackPanel>
             <Border Style="{StaticResource Card}">
                 <StackPanel x:Name="Keys">
-                    <TextBlock Text="Tasten" FontSize="20" />
-                    <TextBlock Text="Klick auf eine Taste und drück die neue, zum Beispiel F6 oder Strg+Alt+1." TextWrapping="Wrap"
+                    <TextBlock Text="{local:Text Keys}" FontSize="20" />
+                    <TextBlock Text="{local:Text KeysHelp}" TextWrapping="Wrap"
                                FontSize="12" Opacity="0.7" Margin="0,2,0,4" />
-                    <local:HotkeyField x:Name="TimerKey" Label="Timer Start/Stopp" />
-                    <local:HotkeyField x:Name="ResetKey" Label="Timer zurücksetzen" />
-                    <local:HotkeyField x:Name="ClicksKey" Label="Klicks durchlassen" />
-                    <local:HotkeyField x:Name="BarKey" Label="Ingame-Leiste an/aus" />
+                    <local:HotkeyField x:Name="TimerKey" Label="{local:Text TimerToggle}" />
+                    <local:HotkeyField x:Name="ResetKey" Label="{local:Text TimerReset}" />
+                    <local:HotkeyField x:Name="ClicksKey" Label="{local:Text ClickThrough}" />
+                    <local:HotkeyField x:Name="BarKey" Label="{local:Text MenuBar}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Sounds" FontSize="20" Margin="0,0,0,4" />
-                    <CheckBox x:Name="SoundsBox" Style="{StaticResource Toggle}" Content="Sounds beim Timer (MP3 oder WAV)" />
+                    <TextBlock Text="{local:Text Sounds}" FontSize="20" Margin="0,0,0,4" />
+                    <CheckBox x:Name="SoundsBox" Style="{StaticResource Toggle}" Content="{local:Text SoundsOn}" />
                     <DockPanel Margin="0,3">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE768;" ToolTip="Anhören" Tag="{Binding ElementName=StartSoundBox}"
-                                AutomationProperties.Name="Start-Sound anhören" Click="PlaySound_Click" />
-                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE838;" ToolTip="Datei auswählen" Tag="{Binding ElementName=StartSoundBox}"
-                                AutomationProperties.Name="Start-Sound auswählen" Click="ChooseSound_Click" />
-                        <TextBlock Text="Beim Start" Width="90" VerticalAlignment="Center" />
-                        <TextBox x:Name="StartSoundBox" Style="{StaticResource Input}" Tag="Kein Sound" Padding="8,3" Margin="0,0,6,0" AutomationProperties.Name="Start-Sound" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE768;" ToolTip="{local:Text Play}" Tag="{Binding ElementName=StartSoundBox}"
+                                AutomationProperties.Name="{local:Text PlayStart}" Click="PlaySound_Click" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE838;" ToolTip="{local:Text ChooseFile}" Tag="{Binding ElementName=StartSoundBox}"
+                                AutomationProperties.Name="{local:Text ChooseStart}" Click="ChooseSound_Click" />
+                        <TextBlock Text="{local:Text OnStart}" Width="90" VerticalAlignment="Center" />
+                        <TextBox x:Name="StartSoundBox" Style="{StaticResource Input}" Tag="{local:Text NoSound}" Padding="8,3" Margin="0,0,6,0" AutomationProperties.Name="{local:Text SoundStart}" />
                     </DockPanel>
                     <DockPanel Margin="0,3">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE768;" ToolTip="Anhören" Tag="{Binding ElementName=StopSoundBox}"
-                                AutomationProperties.Name="Stopp-Sound anhören" Click="PlaySound_Click" />
-                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE838;" ToolTip="Datei auswählen" Tag="{Binding ElementName=StopSoundBox}"
-                                AutomationProperties.Name="Stopp-Sound auswählen" Click="ChooseSound_Click" />
-                        <TextBlock Text="Beim Stopp" Width="90" VerticalAlignment="Center" />
-                        <TextBox x:Name="StopSoundBox" Style="{StaticResource Input}" Tag="Kein Sound" Padding="8,3" Margin="0,0,6,0" AutomationProperties.Name="Stopp-Sound" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE768;" ToolTip="{local:Text Play}" Tag="{Binding ElementName=StopSoundBox}"
+                                AutomationProperties.Name="{local:Text PlayStop}" Click="PlaySound_Click" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE838;" ToolTip="{local:Text ChooseFile}" Tag="{Binding ElementName=StopSoundBox}"
+                                AutomationProperties.Name="{local:Text ChooseStop}" Click="ChooseSound_Click" />
+                        <TextBlock Text="{local:Text OnStop}" Width="90" VerticalAlignment="Center" />
+                        <TextBox x:Name="StopSoundBox" Style="{StaticResource Input}" Tag="{local:Text NoSound}" Padding="8,3" Margin="0,0,6,0" AutomationProperties.Name="{local:Text SoundStop}" />
                     </DockPanel>
                     <DockPanel Margin="0,3">
                         <TextBlock x:Name="VolumeText" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center" />
-                        <TextBlock Text="Lautstärke" Width="90" VerticalAlignment="Center" />
+                        <TextBlock Text="{local:Text Volume}" Width="90" VerticalAlignment="Center" />
                         <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" LargeChange="10" IsSnapToTickEnabled="True" TickFrequency="5"
-                                ValueChanged="Volume_Changed" VerticalAlignment="Center" AutomationProperties.Name="Lautstärke" />
+                                ValueChanged="Volume_Changed" VerticalAlignment="Center" AutomationProperties.Name="{local:Text Volume}" />
                     </DockPanel>
                 </StackPanel>
             </Border>
@@ -215,22 +225,22 @@
         <StackPanel>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Start mit Destiny 2" FontSize="20" Margin="0,0,0,4" />
-                    <CheckBox x:Name="GameStartBox" Style="{StaticResource Toggle}" Content="Architect mit Destiny 2 starten" />
-                    <CheckBox x:Name="GameCloseBox" Style="{StaticResource Toggle}" Content="Architect mit Destiny 2 wieder schließen" />
+                    <TextBlock Text="{local:Text StartWithGame}" FontSize="20" Margin="0,0,0,4" />
+                    <CheckBox x:Name="GameStartBox" Style="{StaticResource Toggle}" Content="{local:Text StartWithGameOn}" />
+                    <CheckBox x:Name="GameCloseBox" Style="{StaticResource Toggle}" Content="{local:Text CloseWithGameOn}" />
                     <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="0,4,0,0"
-                               Text="Zum Starten läuft nach der Windows-Anmeldung ein kleiner Teil von Architect unsichtbar mit. Er schaut nur nach, ob Destiny 2 läuft. Schaltest du es aus, ist er auch weg." />
+                               Text="{local:Text StartWithGameHelp}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Updates" FontSize="20" Margin="0,0,0,4" />
-                    <CheckBox x:Name="UpdatesBox" Style="{StaticResource Toggle}" Content="Nach Updates suchen"
-                              ToolTip="Fragt auf GitHub nach der neuesten Version" />
-                    <CheckBox x:Name="ClickUpdateBox" Style="{StaticResource Toggle}" Content="Update per Klick in der App"
-                              ToolTip="Aus: Der Hinweis öffnet die Download-Seite im Browser" />
+                    <TextBlock Text="{local:Text Updates}" FontSize="20" Margin="0,0,0,4" />
+                    <CheckBox x:Name="UpdatesBox" Style="{StaticResource Toggle}" Content="{local:Text UpdatesSearch}"
+                              ToolTip="{local:Text UpdatesSearchTip}" />
+                    <CheckBox x:Name="ClickUpdateBox" Style="{StaticResource Toggle}" Content="{local:Text UpdatesClick}"
+                              ToolTip="{local:Text UpdatesClickTip}" />
                     <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="0,4,0,4"
-                               Text="Ohne deinen Klick wird nichts geladen oder ersetzt. Deine Einstellungen bleiben erhalten." />
+                               Text="{local:Text UpdatesHelp}" />
                     <TextBlock x:Name="VersionText" FontSize="11" Opacity="0.6" />
                 </StackPanel>
             </Border>
@@ -241,8 +251,8 @@
 
         <Border Grid.Column="1" Style="{StaticResource SideBar}">
             <StackPanel>
-                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="Schließen"
-                        AutomationProperties.Name="Schließen" Click="Close_Click" />
+                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="{local:Text Close}"
+                        AutomationProperties.Name="{local:Text Close}" Click="Close_Click" />
             </StackPanel>
         </Border>
     </Grid>

@@ -18,9 +18,13 @@ public record PlayerStatus(CurrentActivity? Activity, DateTimeOffset? Left, List
 /// <summary>Ergebnis eines beendeten Runs. FromBeginning ist false, wenn an einem Checkpoint gestartet wurde.</summary>
 public record RunResult(bool Completed, TimeSpan Duration, bool FromBeginning);
 
-/// <summary>Fehlermeldung von Bungie.</summary>
+/// <summary>Fehlermeldung von Bungie. Der Text ist immer englisch und wird nicht angezeigt.</summary>
 public class BungieException(int code, string message) : HttpRequestException(message)
 {
+    public int Code => code;
+
+    public bool IsMaintenance => code == 5; // SystemDisabled
+
     /// <summary>Der Spieler zeigt seine Daten nicht öffentlich.</summary>
     public bool IsPrivate => code == 1665; // DestinyPrivacyRestriction
 }
@@ -36,7 +40,7 @@ public class BungieTracker(HttpClient http)
     private const int MaxReports = 30; // so viele schnellste Runs werden für die Bestzeit höchstens geprüft
 
     private readonly Dictionary<string, (int Type, string Id)> _players = [];
-    private readonly Dictionary<uint, string> _activityNames = [];
+    private readonly Dictionary<(uint Hash, string Language), string> _activityNames = [];
     private ActivityVariants? _variants;
 
     // ---------- Zähler ----------
@@ -140,16 +144,17 @@ public class BungieTracker(HttpClient http)
                value.ValueKind == JsonValueKind.True;
     }
 
-    /// <summary>Der Name, sobald er geladen ist. Bis dahin nur "Raid" oder "Dungeon".</summary>
+    /// <summary>Der Name in der gewählten Sprache, sobald er geladen ist. Bis dahin nur "Raid" oder "Dungeon".</summary>
     public string NameOf(CurrentActivity activity) =>
-        _activityNames.GetValueOrDefault(activity.Hash) ?? (activity.Mode == RaidMode ? "Raid" : "Dungeon");
+        _activityNames.GetValueOrDefault((activity.Hash, Texts.Code)) ?? Texts.Get(activity.Mode == RaidMode ? "Raid" : "Dungeon");
 
     public async Task LoadNameAsync(CurrentActivity activity, string apiKey)
     {
-        if (_activityNames.ContainsKey(activity.Hash)) return;
-        var definition = await Send(HttpMethod.Get, $"Manifest/DestinyActivityDefinition/{activity.Hash}/?lc=de", apiKey);
+        var language = Texts.Code;
+        if (_activityNames.ContainsKey((activity.Hash, language))) return;
+        var definition = await Send(HttpMethod.Get, $"Manifest/DestinyActivityDefinition/{activity.Hash}/?lc={language}", apiKey);
         if (definition.GetProperty("displayProperties").GetProperty("name").GetString() is { Length: > 0 } name)
-            _activityNames[activity.Hash] = name;
+            _activityNames[(activity.Hash, language)] = name;
     }
 
     // ---------- Abschlüsse der Mitspieler ----------
@@ -170,7 +175,7 @@ public class BungieTracker(HttpClient http)
         var type = linked.GetProperty("profiles").EnumerateArray()
             .Where(p => p.GetProperty("membershipId").GetString() == playerId)
             .Select(p => (int?)p.GetProperty("membershipType").GetInt32()).FirstOrDefault()
-            ?? throw new InvalidOperationException("Spieler nicht gefunden.");
+            ?? throw new TextException("ErrorPlayer");
 
         var account = await Send(HttpMethod.Get, $"{type}/Account/{playerId}/Stats/?groups=General", apiKey);
         var clears = 0;
@@ -197,11 +202,12 @@ public class BungieTracker(HttpClient http)
 
     // ---------- Spieler und Historie ----------
 
+    /// <summary>Löst eine TextException aus, wenn der Name nicht passt.</summary>
     public static (string Name, int Code) ParseName(string bungieName)
     {
         var split = bungieName.LastIndexOf('#');
         if (split < 1 || !int.TryParse(bungieName[(split + 1)..], out var code))
-            throw new FormatException("Der Name muss wie Name#1234 aussehen.");
+            throw new TextException("ErrorName");
         return (bungieName[..split], code);
     }
 
@@ -220,7 +226,7 @@ public class BungieTracker(HttpClient http)
             if (crossSave == 0 || crossSave == type)
                 return _players[bungieName] = (type, player.GetProperty("membershipId").GetString()!);
         }
-        throw new InvalidOperationException("Spieler nicht gefunden.");
+        throw new TextException("ErrorPlayer");
     }
 
     /// <summary>Alle Runs eines Modus seit einem Zeitpunkt, je Charakter die neuesten zuerst.</summary>
@@ -229,7 +235,7 @@ public class BungieTracker(HttpClient http)
         var (type, id) = await FindPlayer(bungieName, apiKey);
         var profile = await Send(HttpMethod.Get, $"{type}/Profile/{id}/?components=200", apiKey);
         if (!profile.GetProperty("characters").TryGetProperty("data", out var characters))
-            throw new InvalidOperationException("Profil ist privat.");
+            throw new TextException("ErrorPrivate");
 
         foreach (var character in characters.EnumerateObject())
         {
@@ -286,10 +292,10 @@ public class BungieTracker(HttpClient http)
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException)
         {
-            throw new HttpRequestException($"Bungie antwortet mit HTTP {(int)response.StatusCode}.");
+            throw new HttpRequestException(null, null, response.StatusCode); // zum Beispiel eine HTML-Seite
         }
         if (json.GetProperty("ErrorCode").GetInt32() != 1)
-            throw new BungieException(json.GetProperty("ErrorCode").GetInt32(), json.GetProperty("Message").GetString() ?? "Bungie meldet einen Fehler.");
+            throw new BungieException(json.GetProperty("ErrorCode").GetInt32(), json.GetProperty("Message").GetString() ?? "");
         return json.GetProperty("Response");
     }
 }

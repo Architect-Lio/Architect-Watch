@@ -1,7 +1,8 @@
 <Window x:Class="Architect.LoadoutWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Architect – Loadout-Hotkeys" Style="{StaticResource PanelWindow}"
+        xmlns:local="clr-namespace:Architect"
+        Title="{local:Text TitleLoadouts}" Style="{StaticResource PanelWindow}"
         Width="520" Height="600" WindowStartupLocation="CenterScreen"
         MouseLeftButtonDown="Window_MouseLeftButtonDown">
     <Window.Resources>
@@ -16,31 +17,31 @@
         <DockPanel Margin="12">
             <Border DockPanel.Dock="Top" Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Loadout-Hotkeys" FontSize="20" />
+                    <TextBlock Text="{local:Text LoadoutHotkeys}" FontSize="20" />
                     <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="0,2,0,8"
-                               Text="Klick auf eine Taste und drück die neue, zum Beispiel F6 oder Strg+Alt+1. Mit ✕ entfernst du sie. Alles wird sofort gespeichert." />
+                               Text="{local:Text LoadoutsHelp}" />
                     <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8"
-                               Text="Wechseln geht nur im Orbit oder in sozialen Bereichen wie dem Turm. In Aktivitäten lässt Bungie das nicht zu." />
+                               Text="{local:Text LoadoutsWhere}" />
                     <!-- Tag = Klasse in DIM -->
                     <UniformGrid x:Name="ClassTabs" Rows="1" Margin="0,0,0,8" IsEnabled="False">
-                        <RadioButton Style="{StaticResource Tab}" Content="Titan" Tag="0" Checked="Class_Checked" />
-                        <RadioButton Style="{StaticResource Tab}" Content="Jäger" Tag="1" Checked="Class_Checked" />
-                        <RadioButton Style="{StaticResource Tab}" Content="Warlock" Tag="2" Checked="Class_Checked" />
+                        <RadioButton Style="{StaticResource Tab}" Content="{local:Text Titan}" Tag="0" Checked="Class_Checked" />
+                        <RadioButton Style="{StaticResource Tab}" Content="{local:Text Hunter}" Tag="1" Checked="Class_Checked" />
+                        <RadioButton Style="{StaticResource Tab}" Content="{local:Text Warlock}" Tag="2" Checked="Class_Checked" />
                     </UniformGrid>
-                    <TextBox x:Name="SearchBox" Style="{StaticResource Input}" Tag="Suchen …" TextChanged="Search_TextChanged" />
+                    <TextBox x:Name="SearchBox" Style="{StaticResource Input}" Tag="{local:Text Search}" TextChanged="Search_TextChanged" />
                 </StackPanel>
             </Border>
 
             <StackPanel DockPanel.Dock="Bottom">
                 <TextBlock x:Name="ErrorText" Foreground="#FF8A8A" FontSize="12" TextWrapping="Wrap" Margin="4,0" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
-                    <Button Style="{StaticResource Pill}" Content="Fertig" IsCancel="True" />
+                    <Button Style="{StaticResource Pill}" Content="{local:Text Done}" IsCancel="True" />
                 </StackPanel>
             </StackPanel>
 
             <Border Style="{StaticResource Card}">
                 <Grid>
-                    <TextBlock x:Name="LoadingText" Text="DIM wird geladen …" TextWrapping="Wrap"
+                    <TextBlock x:Name="LoadingText" Text="{local:Text DimLoading}" TextWrapping="Wrap"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                     <ListBox x:Name="LoadoutList" Background="Transparent" BorderThickness="0"
                              Foreground="{DynamicResource TextBrush}" HorizontalContentAlignment="Stretch"
@@ -63,20 +64,20 @@
                                 <StackPanel>
                                 <DockPanel>
                                     <ToggleButton Style="{StaticResource Expander}" IsChecked="{Binding IsExpanded}"
-                                                  ToolTip="Inhalt zeigen" Margin="0,0,6,0"
-                                                  AutomationProperties.Name="{Binding Name, StringFormat=Inhalt {0}}" />
+                                                  ToolTip="{local:Text ShowContent}" Margin="0,0,6,0"
+                                                  AutomationProperties.Name="{Binding Name, Converter={local:FormatText ContentOf}}" />
                                     <Grid Width="28" Height="28" Margin="0,0,10,0">
                                         <Image Source="{Binding Loadout.Background}" />
                                         <Image Source="{Binding Loadout.Icon}" />
                                     </Grid>
                                     <Border DockPanel.Dock="Right" Width="26">
                                         <Button Style="{StaticResource IconButton}" Width="24" Height="24" FontSize="10"
-                                                Content="&#xE8BB;" ToolTip="Taste entfernen" Click="Remove_Click"
-                                                AutomationProperties.Name="{Binding Name, StringFormat=Entfernen {0}}"
+                                                Content="&#xE8BB;" ToolTip="{local:Text RemoveKey}" Click="Remove_Click"
+                                                AutomationProperties.Name="{Binding Name, Converter={local:FormatText RemoveItem}}"
                                                 Visibility="{Binding HasKey, Converter={StaticResource ShowIf}}" />
                                     </Border>
                                     <TextBox DockPanel.Dock="Right" Width="130" Padding="8,3" IsReadOnly="True"
-                                             Style="{StaticResource Input}" Tag="Keine Taste" HorizontalContentAlignment="Center"
+                                             Style="{StaticResource Input}" Tag="{local:Text NoKey}" HorizontalContentAlignment="Center"
                                              Text="{Binding Key, Mode=OneWay}" PreviewKeyDown="Key_PreviewKeyDown"
                                              AutomationProperties.Name="{Binding Name}" />
                                     <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -111,8 +112,8 @@
 
         <Border Grid.Column="1" Style="{StaticResource SideBar}">
             <StackPanel>
-                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="Schließen"
-                        AutomationProperties.Name="Schließen" Click="Close_Click" />
+                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="{local:Text Close}"
+                        AutomationProperties.Name="{local:Text Close}" Click="Close_Click" />
             </StackPanel>
         </Border>
     </Grid>

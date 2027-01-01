@@ -28,6 +28,7 @@ public class ActivityVariants
         var version = manifest.GetProperty("version").GetString() ?? "";
         if (Read() is { } saved && saved.Version == version) return saved;
 
+        // Immer die deutsche Liste: Die Namen dienen nur zum Vergleichen und werden nie angezeigt.
         var path = manifest.GetProperty("jsonWorldComponentContentPaths").GetProperty("de").GetProperty("DestinyActivityDefinition").GetString()!;
         var data = await download(path);
         var variants = await Task.Run(() => Parse(version, data)); // gut 10 MB
