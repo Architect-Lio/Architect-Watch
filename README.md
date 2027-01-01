@@ -1,72 +1,89 @@
 # Architect Watch
 
-Ein Overlay für Destiny 2 unter Windows. Das Programm selbst heißt „Architect“.
+**English** · [Deutsch](README.de.md)
 
-- **Overlay:** Uhr, Timer, aktuelle Aktivität mit Bestzeit, Zähler für Raids und Dungeons (heute und diese Woche) und die Zeit bis zum Wochenreset. Mit der Stecknadel bleibt es immer im Vordergrund.
-- **Mitspieler:** Im laufenden Raid oder Dungeon steht dort, wie oft jeder im Einsatztrupp ihn schon geschafft hat, alle Schwierigkeitsgrade zusammen. Wer seine Daten bei Bungie verbirgt, erscheint als „privat“. Namen werden nicht gespeichert.
-- **Ingame-Leiste:** schmale Leiste am Bildschirmrand mit Timer, Aktivität und weiteren Infos, als Symbole mit Werten. Was sie bedeuten, steht in den Einstellungen. Mausklicks gehen hindurch. Wird die Poststelle voll, färbt sich ihr Symbol und pulsiert (braucht DIM). Die Symbole für Raid und Dungeon gehören Bungie, die App lädt sie beim ersten Start von bungie.net.
-- **DIM:** Destiny Item Manager in einem eigenen Fenster und Hotkeys zum Ausrüsten von Loadouts. Das Wechseln geht nur im Orbit oder in sozialen Bereichen wie dem Turm, in Aktivitäten lässt Bungie es nicht zu.
+An overlay for Destiny 2 on Windows: timer, best times, raid and dungeon counter, a slim in-game bar and loadout hotkeys through Destiny Item Manager (DIM). The program itself is called "Architect". It speaks English and German.
 
-Jede Funktion lässt sich in den Einstellungen (Zahnrad) abschalten. Dort stellst du auch Farben, Tasten und Sounds ein.
+**[Download Architect.zip](https://github.com/Architect-Lio/Architect-Watch/releases/latest/download/Architect.zip)**, unpack it and start `Architect.exe`. No API key needed.
 
-Die Spieldaten kommen aus der offiziellen Bungie-API und aus DIM.
+![In-game bar with timer, current raid, best time, counters, weekly reset and clock](docs/images/bar.en.png)
 
-## Herunterladen und starten
+<p>
+  <img src="docs/images/overlay.en.png" width="300" alt="Overlay with clock, timer, current raid, fireteam clears and counters">
+  <img src="docs/images/loadouts.en.png" width="440" alt="Loadout hotkeys: one key per loadout">
+</p>
 
-1. [Architect.zip herunterladen](https://github.com/Architect-Lio/Architect-Watch/releases/latest/download/Architect.zip) und entpacken.
-2. Im entpackten Ordner `Architect.exe` starten.
-3. Oben im Overlay auf das Zahnrad klicken und den eigenen Bungie-Namen im Format `Name#1234` eintragen.
+The pictures show the app with sample data.
 
-Ein API-Schlüssel und .NET sind dafür nicht nötig. Windows kann beim ersten Start warnen, weil die App nicht signiert ist. Dann auf „Weitere Informationen“ und „Trotzdem ausführen“ klicken.
+## Features
 
-Für das DIM-Fenster braucht es die Microsoft Edge WebView2 Runtime, die bei Windows 11 schon dabei ist.
+- **Overlay:** clock, timer, current activity with your best time, counters for raids and dungeons (today and this week) and the time until the weekly reset. Pin it to keep it on top.
+- **Automatic timer:** starts when a raid or dungeon begins and stops at the end. Bungie reports with a delay, so the timer catches up on the real start and takes over the exact duration from the result. If you use the timer yourself, it stays yours until the next activity.
+- **Fireteam:** during a raid or dungeon you see how often everyone in your fireteam has cleared it, all difficulties combined. Players who hide their data at Bungie show up as "private". Names are not stored.
+- **In-game bar:** a slim bar at the edge of the screen with timer, activity and more info, shown as icons with values. The settings explain the icons. Mouse clicks go through it. When your postmaster fills up, its icon changes color and pulses (needs DIM).
+- **DIM:** Destiny Item Manager in its own window, plus hotkeys to equip loadouts. Changing loadouts only works in orbit or in social spaces like the Tower, Bungie does not allow it in activities.
+- **Your look:** the size of overlay and bar (75 to 200%), colors, keys and sounds are up to you. You see sizes and colors change right away.
 
-## Start mit Destiny 2
+Every feature can be turned off in the settings (gear icon).
 
-In den Einstellungen unter „Start & Updates“ kannst du Architect zusammen mit Destiny 2 starten und auch wieder schließen lassen. Zum Starten läuft nach der Windows-Anmeldung ein kleiner Teil von Architect unsichtbar mit. Er schaut nur in der Prozessliste nach, ob das Spiel läuft. Schalte die Funktion aus, bevor du den Ordner löschst, dann verschwindet auch der Autostart-Eintrag.
+<p>
+  <img src="docs/images/settings.en.png" width="380" alt="Settings: language and what the overlay shows">
+  <img src="docs/images/appearance.en.png" width="380" alt="Settings: size and colors">
+</p>
 
-## Aktualisieren
+Game data comes from the official Bungie API and from DIM. The raid and dungeon icons belong to Bungie, the app downloads them from bungie.net on first start.
 
-Die App fragt beim Start und danach alle sechs Stunden auf GitHub nach einer neuen Version und zeigt dann einen Hinweis im Overlay. Ab Version 1.2.0 genügt ein Klick auf „Jetzt aktualisieren“: Architect lädt die neue Version von diesem Repo, prüft sie anhand der Prüfsumme und startet neu. Ohne Klick wird nichts geladen. Die Einstellungen bleiben erhalten, und bei einem Fehler läuft die bisherige Version weiter. Beides lässt sich in den Einstellungen abschalten.
+## Download and start
 
-Von Hand geht es so:
+1. [Download Architect.zip](https://github.com/Architect-Lio/Architect-Watch/releases/latest/download/Architect.zip) and unpack it.
+2. Start `Architect.exe` in the unpacked folder.
+3. Click the gear icon in the overlay and enter your Bungie name in the form `Name#1234`.
 
-1. Architect schließen.
-2. Das neue `Architect.zip` entpacken.
-3. Den Inhalt des neuen Ordners mit der `Architect.exe` in den bisherigen Ordner kopieren und die vorhandenen Dateien ersetzen.
+You need neither an API key nor .NET. Windows may warn you on the first start because the app is not signed. Click "More info" and then "Run anyway".
 
-Die Einstellungen stehen in `settings.json` neben der `Architect.exe`. Diese Datei ist im ZIP nicht enthalten und wird deshalb nicht überschrieben. Den alten Ordner also nicht vorher löschen.
+The DIM window needs the Microsoft Edge WebView2 Runtime, which is already part of Windows 11.
 
-## Selbst bauen: Voraussetzungen
+## Language
 
-- Windows
-- [.NET 11 SDK](https://dotnet.microsoft.com/download) zum Bauen
-- ein eigener Bungie-API-Schlüssel für Zähler und Aktivität
+Architect is German on a German Windows and English otherwise. You can choose the language yourself in the settings under "Overlay", no restart needed. Activity names from Bungie follow your choice. DIM has its own language setting.
 
-## API-Schlüssel eintragen
+## Start with Destiny 2
 
-1. Auf <https://www.bungie.net/en/Application> eine Anwendung anlegen und den API-Schlüssel kopieren.
-2. Neben `Architect.csproj` eine Datei `api-key.txt` anlegen, die nur den Schlüssel enthält.
+In the settings under "Start & updates" you can have Architect start and close together with Destiny 2. To do this, a small part of Architect runs invisibly after you sign in to Windows. It only looks at the process list to see whether the game is running. Turn the feature off before you delete the folder, that also removes the autostart entry.
 
-Der Schlüssel wird beim Bauen in die App eingebettet. Wer die fertige App bekommt, kann ihn auslesen. `api-key.txt` gehört nie ins Repo. Ohne Schlüssel lässt sich die App bauen, aber Zähler und Aktivität funktionieren nicht.
+## Updating
 
-## Bauen und starten
+The app asks GitHub for a new version on start and then every six hours, and shows a notice in the overlay. From version 1.2.0 on, one click on "Update now" is enough: Architect downloads the new version from this repo, verifies its checksum and restarts. Nothing is downloaded without your click. Your settings are kept, and if something goes wrong the previous version keeps running. Both can be turned off in the settings.
+
+To update by hand:
+
+1. Close Architect.
+2. Unpack the new `Architect.zip`.
+3. Copy the contents of the new folder with `Architect.exe` into your existing folder and replace the files there.
+
+Your settings are in `settings.json` next to `Architect.exe`. That file is not part of the ZIP and is therefore not overwritten. So do not delete the old folder first.
+
+## Building it yourself
+
+You need Windows, the [.NET 11 SDK](https://dotnet.microsoft.com/download) and your own Bungie API key for counters and activity:
+
+1. Create an application at <https://www.bungie.net/en/Application> and copy the API key.
+2. Create a file `api-key.txt` next to `Architect.csproj` that contains only the key.
+3. Build and start:
 
 ```powershell
 dotnet publish Architect.csproj -c Release -o App
 .\App\Architect.exe
 ```
 
-Danach in den Einstellungen (Zahnrad) den Bungie-Namen im Format `Name#1234` eintragen. Die Einstellungen liegen in `App\settings.json`.
+The key is embedded into the app. Anyone who gets the finished app can extract it. `api-key.txt` never belongs in the repo. The app also builds without a key, but counters and activity will not work.
 
-## Paket zum Weitergeben
+`Weitergeben.cmd` builds `Weitergabe\Architect.zip` to pass on. It includes .NET and the key, but not your settings.
 
-`Weitergeben.cmd` baut `Weitergabe\Architect.zip`. Darin ist .NET schon enthalten, deine Einstellungen nicht. Das Skript braucht `api-key.txt`, und der Schlüssel steckt danach im Paket.
+To publish a new version, run the workflow "Download bauen" under "Actions" with a new version number. It builds the ZIP and puts it under "Releases". The key comes from the repo secret `BUNGIE_API_KEY`.
 
-## Neue Version veröffentlichen
+All texts are in `Texts.en.resx` and `Texts.de.resx`. Both files need the same names.
 
-Unter „Actions“ den Workflow „Download bauen“ mit einer neuen Versionsnummer starten. Er baut das ZIP und stellt es unter „Releases“ bereit. Der Schlüssel kommt aus dem Repo-Secret `BUNGIE_API_KEY`.
+## Licenses
 
-## Lizenzen
-
-Siehe [Lizenzen.txt](Lizenzen.txt) und [Lizenz-WebView2.txt](Lizenz-WebView2.txt). Architect gehört nicht zu Bungie oder DIM.
+See [Lizenzen.txt](Lizenzen.txt) and [Lizenz-WebView2.txt](Lizenz-WebView2.txt). Architect is not affiliated with Bungie or DIM.

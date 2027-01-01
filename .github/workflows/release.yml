@@ -62,4 +62,4 @@ jobs:
         run: >
           gh release create "v$env:VERSION" Weitergabe/Architect.zip
           --target $env:GITHUB_SHA --title "Architect $env:VERSION"
-          --notes "Architect.zip herunterladen, entpacken und Architect.exe starten. Ein API-Schlüssel ist nicht nötig."
+          --notes "Download Architect.zip, unpack it and start Architect.exe. No API key needed. / Architect.zip herunterladen, entpacken und Architect.exe starten. Ein API-Schlüssel ist nicht nötig."
