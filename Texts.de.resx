@@ -130,7 +130,7 @@
   <data name="AutoTimerTip" xml:space="preserve"><value>Läuft mit, sobald ein Raid oder Dungeon beginnt, und zeigt am Ende die Zeit von Bungie. Greifst du selbst ein, bleibt der Timer bis zur nächsten Aktivität bei dir.</value></data>
   <data name="ShowActivity" xml:space="preserve"><value>Aktivität und Bestzeit</value></data>
   <data name="ShowFireteam" xml:space="preserve"><value>Mitspieler: so oft schon geschafft</value></data>
-  <data name="ShowFireteamTip" xml:space="preserve"><value>Zeigt im laufenden Raid oder Dungeon, wie oft jeder im Einsatztrupp ihn geschafft hat, alle Schwierigkeitsgrade zusammen</value></data>
+  <data name="ShowFireteamTip" xml:space="preserve"><value>Zeigt im laufenden Raid oder Dungeon im Overlay, wie oft jeder im Einsatztrupp ihn geschafft hat, alle Schwierigkeitsgrade zusammen. Dafür muss deine Spielaktivität bei Bungie öffentlich sein.</value></data>
   <data name="ShowTracker" xml:space="preserve"><value>Raid- und Dungeon-Zähler</value></data>
   <data name="ShowReset" xml:space="preserve"><value>Wochenreset</value></data>
   <data name="ShowDim" xml:space="preserve"><value>DIM und Loadout-Hotkeys</value></data>
@@ -302,4 +302,7 @@
   <data name="FriendRemove" xml:space="preserve"><value>Aus der Liste entfernen</value></data>
   <data name="FriendKnown" xml:space="preserve"><value>Der Name steht schon in der Liste.</value></data>
   <data name="FriendLimit" xml:space="preserve"><value>Mehr als {0} Freunde gehen nicht.</value></data>
+  <data name="Guardian" xml:space="preserve"><value>Hüter {0}</value></data>
+  <data name="FireteamHidden" xml:space="preserve"><value>Trupp nicht sichtbar</value></data>
+  <data name="FireteamHiddenTip" xml:space="preserve"><value>Bungie nennt den Einsatztrupp nur, wenn du online bist und deine Spielaktivität bei Bungie öffentlich ist.</value></data>
 </root>

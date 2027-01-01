@@ -19,6 +19,9 @@ public enum PlayMode { Run, Orbit, Other }
 /// </summary>
 public record PlayerStatus(bool Known, CurrentActivity? Activity, DateTimeOffset? Left, List<PartyMember> Party)
 {
+    /// <summary>Der Spieler ist nicht im Spiel. Bungie meldet seine letzte Aktivität dann oft trotzdem weiter.</summary>
+    public bool Offline { get; init; }
+
     /// <summary>Klasse des zuletzt gespielten Charakters: 0 Titan, 1 Jäger, 2 Warlock. Null, wenn Bungie sie nicht nennt.</summary>
     public int? Class { get; init; }
 
@@ -106,8 +109,13 @@ public class BungieTracker(HttpClient http)
     {
         var (type, id) = await FindPlayer(bungieName, apiKey);
         var profile = await Send(HttpMethod.Get, $"{type}/Profile/{id}/?components=200,204,1000", apiKey);
-        return Activity(profile) with { Class = LastClass(profile) };
+        return Activity(profile) with { Class = LastClass(profile), Offline = IsOffline(profile) };
     }
+
+    /// <summary>Den Trupp gibt es nur, solange jemand spielt. Fehlt er, obwohl er öffentlich ist, ist der Spieler offline.</summary>
+    private static bool IsOffline(JsonElement profile) =>
+        profile.TryGetProperty("profileTransitoryData", out var component) && !component.TryGetProperty("data", out _) &&
+        component.TryGetProperty("privacy", out var privacy) && privacy.GetInt32() == 1;
 
     private static int? LastClass(JsonElement profile)
     {
@@ -122,34 +130,32 @@ public class BungieTracker(HttpClient http)
             !component.TryGetProperty("data", out var characters))
             return new PlayerStatus(false, null, null, []);
 
-        DateTimeOffset? left = null;
-        var doing = PlayMode.Orbit;
-        foreach (var character in characters.EnumerateObject())
-        {
-            var hash = character.Value.GetProperty("currentActivityHash").GetUInt32();
-            if (hash == 0) continue;
+        // Nur der Charakter mit der neuesten Aktivität wird gespielt. Bei den anderen steht noch, was sie zuletzt gemacht haben.
+        var current = characters.EnumerateObject().Select(c => c.Value).Where(c => c.GetProperty("currentActivityHash").GetUInt32() != 0)
+            .OrderByDescending(Started).FirstOrDefault();
+        if (current.ValueKind == JsonValueKind.Undefined) return new PlayerStatus(true, null, null, []);
 
-            var started = character.Value.GetProperty("dateActivityStarted").GetDateTimeOffset();
-            List<int> modes = character.Value.TryGetProperty("currentActivityModeTypes", out var types) && types.ValueKind == JsonValueKind.Array
-                ? types.EnumerateArray().Select(m => m.GetInt32()).ToList() : []; // leer im Orbit
-            var mode = modes.FirstOrDefault(m => m is RaidMode or DungeonMode);
-            if (mode != 0)
-                return new PlayerStatus(true, new CurrentActivity(hash, mode, started), null, Party(profile)) { Mode = PlayMode.Run };
-            if (left != null && started <= left) continue; // ein Charakter, der vorher gespielt wurde
-            left = started;
-            doing = modes.Count == 0 || modes.Contains(SocialMode) ? PlayMode.Orbit : PlayMode.Other;
-        }
-        return new PlayerStatus(true, null, left, []) { Mode = doing };
+        List<int> modes = current.TryGetProperty("currentActivityModeTypes", out var types) && types.ValueKind == JsonValueKind.Array
+            ? types.EnumerateArray().Select(m => m.GetInt32()).ToList() : []; // leer im Orbit
+        var mode = modes.FirstOrDefault(m => m is RaidMode or DungeonMode);
+        if (mode != 0)
+            return new PlayerStatus(true, new CurrentActivity(current.GetProperty("currentActivityHash").GetUInt32(), mode, Started(current)),
+                null, Party(profile)) { Mode = PlayMode.Run };
+        return new PlayerStatus(true, null, Started(current), [])
+        {
+            Mode = modes.Count == 0 || modes.Contains(SocialMode) ? PlayMode.Orbit : PlayMode.Other,
+        };
     }
+
+    private static DateTimeOffset Started(JsonElement character) => character.GetProperty("dateActivityStarted").GetDateTimeOffset();
 
     private static List<PartyMember> Party(JsonElement profile)
     {
         if (!profile.TryGetProperty("profileTransitoryData", out var component) ||
             !component.TryGetProperty("data", out var data) || !data.TryGetProperty("partyMembers", out var members))
             return []; // offline oder nicht öffentlich
-        return members.EnumerateArray().Select(member => new PartyMember(
-            member.GetProperty("membershipId").GetString()!,
-            member.TryGetProperty("displayName", out var name) ? name.GetString() ?? "?" : "?")).ToList();
+        // Namen stehen dort meistens nicht, sie kommen aus GetPlayerAsync.
+        return members.EnumerateArray().Select(member => new PartyMember(member.GetProperty("membershipId").GetString()!)).ToList();
     }
 
     /// <summary>
@@ -252,17 +258,23 @@ public class BungieTracker(HttpClient http)
             await Send(HttpMethod.Get, "https://www.bungie.net/Platform/Destiny2/Manifest/", apiKey), language);
     }
 
-    /// <summary>Wie oft der Spieler eine dieser Aktivitäten geschafft hat, auch mit inzwischen gelöschten Charakteren.</summary>
-    public async Task<int> GetClearsAsync(string playerId, HashSet<uint> hashes, string apiKey)
+    /// <summary>Plattform und Name zu einer Kontonummer, auch bei verborgenem Verlauf. Der Name ist leer, wenn Bungie keinen nennt.</summary>
+    public async Task<(int Type, string Name)> GetPlayerAsync(string playerId, string apiKey)
     {
         var linked = await Send(HttpMethod.Get, $"-1/Profile/{playerId}/LinkedProfiles/", apiKey);
-        var type = linked.GetProperty("profiles").EnumerateArray()
-            .Where(p => p.GetProperty("membershipId").GetString() == playerId)
-            .Select(p => (int?)p.GetProperty("membershipType").GetInt32()).FirstOrDefault()
-            ?? throw new TextException("ErrorPlayer");
+        foreach (var profile in linked.GetProperty("profiles").EnumerateArray())
+            if (profile.GetProperty("membershipId").GetString() == playerId)
+                return (profile.GetProperty("membershipType").GetInt32(),
+                    new[] { Text(profile, "bungieGlobalDisplayName"), Text(profile, "displayName") }.FirstOrDefault(n => n.Length > 0) ?? "");
+        throw new TextException("ErrorPlayer");
 
-        return (await ClearCounts(type, playerId, apiKey, default)).Where(c => hashes.Contains(c.Key)).Sum(c => c.Value);
+        static string Text(JsonElement element, string name) =>
+            element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()!.Trim() : "";
     }
+
+    /// <summary>Wie oft der Spieler eine dieser Aktivitäten geschafft hat, auch mit inzwischen gelöschten Charakteren.</summary>
+    public async Task<int> GetClearsAsync(int type, string playerId, HashSet<uint> hashes, string apiKey) =>
+        (await ClearCounts(type, playerId, apiKey, default)).Where(c => hashes.Contains(c.Key)).Sum(c => c.Value);
 
     /// <summary>Abschlüsse je Aktivität, auch ab Checkpoint und mit gelöschten Charakteren.</summary>
     public async Task<Dictionary<uint, int>> GetClearCountsAsync(string bungieName, string apiKey, CancellationToken cancel)

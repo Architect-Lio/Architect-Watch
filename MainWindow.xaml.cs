@@ -571,7 +571,9 @@ public partial class MainWindow : Window
         FireteamList.ItemsSource = _fireteam.Rows.ToList(); // eine neue Liste, damit sie neu gezeichnet wird
         FireteamPanel.Visibility = Visible(show);
         FireteamTitle.Margin = new Thickness(0, _settings.AktivitaetAnzeigen ? 6 : 0, 0, 2);
-        ActivityCard.Visibility = Visible(show || _settings.AktivitaetAnzeigen);
+        var hidden = _settings.MitspielerAnzeigen && _fireteam.Hidden;
+        FireteamHidden.Visibility = Visible(hidden);
+        ActivityCard.Visibility = Visible(show || hidden || _settings.AktivitaetAnzeigen);
     }
 
     private async Task RefreshTracker()

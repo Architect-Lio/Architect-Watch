@@ -47,6 +47,8 @@
                 <Border x:Name="ActivityCard" Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock x:Name="ActivityText" TextWrapping="Wrap" />
+                        <TextBlock x:Name="FireteamHidden" Text="{local:Text FireteamHidden}" ToolTip="{local:Text FireteamHiddenTip}" FontSize="11"
+                                   Opacity="0.6" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
                         <StackPanel x:Name="FireteamPanel" Visibility="Collapsed">
                             <TextBlock x:Name="FireteamTitle" Text="{local:Text ClearsTitle}" FontSize="11" Opacity="0.6" Margin="0,6,0,2" />
                             <ItemsControl x:Name="FireteamList" Focusable="False">

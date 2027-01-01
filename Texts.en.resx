@@ -130,7 +130,7 @@
   <data name="AutoTimerTip" xml:space="preserve"><value>Runs along as soon as a raid or dungeon begins and shows Bungie's time at the end. If you step in yourself, the timer stays yours until the next activity.</value></data>
   <data name="ShowActivity" xml:space="preserve"><value>Activity and best time</value></data>
   <data name="ShowFireteam" xml:space="preserve"><value>Fireteam: clears so far</value></data>
-  <data name="ShowFireteamTip" xml:space="preserve"><value>Shows during a raid or dungeon how often everyone in the fireteam has cleared it, all difficulties combined</value></data>
+  <data name="ShowFireteamTip" xml:space="preserve"><value>Shows in the overlay during a raid or dungeon how often everyone in the fireteam has cleared it, all difficulties combined. Your game activity must be public at Bungie for this.</value></data>
   <data name="ShowTracker" xml:space="preserve"><value>Raid and dungeon counter</value></data>
   <data name="ShowReset" xml:space="preserve"><value>Weekly reset</value></data>
   <data name="ShowDim" xml:space="preserve"><value>DIM and loadout hotkeys</value></data>
@@ -302,4 +302,7 @@
   <data name="FriendRemove" xml:space="preserve"><value>Remove from the list</value></data>
   <data name="FriendKnown" xml:space="preserve"><value>This name is already in the list.</value></data>
   <data name="FriendLimit" xml:space="preserve"><value>No more than {0} friends are possible.</value></data>
+  <data name="Guardian" xml:space="preserve"><value>Guardian {0}</value></data>
+  <data name="FireteamHidden" xml:space="preserve"><value>Fireteam not visible</value></data>
+  <data name="FireteamHiddenTip" xml:space="preserve"><value>Bungie only reveals the fireteam while you are online and your game activity is public at Bungie.</value></data>
 </root>

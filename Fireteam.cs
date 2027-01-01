@@ -3,8 +3,8 @@ using System.Text.Json;
 
 namespace Architect;
 
-/// <summary>Ein Mitspieler im Einsatztrupp. Der Name wird nur angezeigt und nie gespeichert.</summary>
-public record PartyMember(string Id, string Name);
+/// <summary>Ein Mitspieler im Einsatztrupp.</summary>
+public record PartyMember(string Id);
 
 /// <summary>Eine Zeile der Anzeige: "12×", "privat", "–" bei Fehlern oder "…", solange geladen wird.</summary>
 public record ClearRow(string Name, string Clears)
@@ -22,9 +22,14 @@ public class Fireteam(BungieTracker tracker, string apiKey)
 
     // Je Spieler und Aktivität nur einmal abfragen, solange Architect läuft
     private readonly Dictionary<(string Player, string Activity), string> _known = [];
+    private readonly Dictionary<string, (int Type, string Name)> _players = []; // nur im Arbeitsspeicher, nie gespeichert
     private readonly SemaphoreSlim _limit = new(2); // höchstens zwei Spieler gleichzeitig, das schont Bungie
     private string _shown = "";
     private DateTime _failedAt;
+    private int _missing;
+
+    /// <summary>In der laufenden Aktivität meldet Bungie dauerhaft keinen Trupp.</summary>
+    public bool Hidden { get; private set; }
 
     public List<ClearRow> Rows { get; private set; } = [];
 
@@ -37,15 +42,22 @@ public class Fireteam(BungieTracker tracker, string apiKey)
         if (activity == null || party.Count == 0)
         {
             // Bungie meldet den Trupp manchmal kurz nicht. Ohne Aktivität ist die Liste aber überholt.
-            if (activity == null && _shown.Length > 0) Show("", []);
+            _missing = activity == null ? 0 : _missing + 1;
+            var hidden = _missing > 1 && Rows.Count == 0;
+            if (activity == null && _shown.Length > 0 || hidden != Hidden)
+            {
+                Hidden = hidden;
+                Show("", []);
+            }
             return;
         }
+        (_missing, Hidden) = (0, false);
         var key = $"{activity.Hash}:{string.Join(",", party.Select(p => p.Id).Order())}";
         var retry = _failedAt != default && DateTime.UtcNow - _failedAt > RetryAfter;
         if (key == _shown && !retry) return;
         _failedAt = default;
 
-        Show(key, party.Select(p => new ClearRow(p.Name, "…")).ToList());
+        Show(key, party.Select((p, index) => new ClearRow(NameOf(p, index, "…"), "…")).ToList());
         HashSet<uint> variants;
         string name;
         try
@@ -55,10 +67,21 @@ public class Fireteam(BungieTracker tracker, string apiKey)
         catch (Exception ex) when (IsExpected(ex))
         {
             _failedAt = DateTime.UtcNow;
-            if (key == _shown) Show(key, party.Select(p => new ClearRow(p.Name, "–")).ToList());
-            return;
+            (name, variants) = ("", []); // dann wenigstens die Namen
         }
         await Task.WhenAll(party.Select((player, index) => Load(key, index, player, name, variants)));
+    }
+
+    /// <summary>Kennt Bungie keinen Namen, steht dort "Hüter 1" und so weiter.</summary>
+    private string NameOf(PartyMember player, int index, string? unknown = null) =>
+        _players.TryGetValue(player.Id, out var found) && found.Name.Length > 0 ? found.Name : unknown ?? Texts.Get("Guardian", index + 1);
+
+    private void Change(string key, int index, ClearRow row)
+    {
+        if (key != _shown) return; // Trupp oder Aktivität haben sich inzwischen geändert
+        var rows = Rows.ToList();
+        rows[index] = row;
+        Show(key, rows);
     }
 
     private async Task Load(string key, int index, PartyMember player, string activity, HashSet<uint> variants)
@@ -68,9 +91,14 @@ public class Fireteam(BungieTracker tracker, string apiKey)
             await _limit.WaitAsync();
             try
             {
-                if (key != _shown) return; // Trupp oder Aktivität haben sich inzwischen geändert
-                text = $"{await tracker.GetClearsAsync(player.Id, variants, apiKey)}×";
-                _known[(player.Id, activity)] = text;
+                if (key != _shown) return;
+                if (!_players.TryGetValue(player.Id, out var found))
+                {
+                    _players[player.Id] = found = await tracker.GetPlayerAsync(player.Id, apiKey);
+                    Change(key, index, new ClearRow(NameOf(player, index), "…"));
+                }
+                if (activity.Length == 0) text = "–"; // welche Aktivitäten zählen, ließ sich nicht laden
+                else _known[(player.Id, activity)] = text = $"{await tracker.GetClearsAsync(found.Type, player.Id, variants, apiKey)}×";
             }
             catch (BungieException ex) when (ex.IsPrivate)
             {
@@ -86,10 +114,7 @@ public class Fireteam(BungieTracker tracker, string apiKey)
                 _limit.Release();
             }
         }
-        if (key != _shown) return;
-        var rows = Rows.ToList();
-        rows[index] = new ClearRow(player.Name, text);
-        Show(key, rows);
+        Change(key, index, new ClearRow(NameOf(player, index), text));
     }
 
     private void Show(string key, List<ClearRow> rows)

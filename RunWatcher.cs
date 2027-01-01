@@ -17,6 +17,7 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
     private bool _bestLoaded;
     private (CurrentActivity Activity, RunResult Run)? _done;
     private CurrentActivity? _over;
+    private int _offline; // so oft hintereinander war der Spieler nicht im Spiel
 
     /// <summary>Kommt bei jeder Antwort von Bungie, noch bevor Name und Bestzeit geladen sind.</summary>
     public event Action<PlayerStatus>? Seen;
@@ -30,6 +31,10 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
         var status = await tracker.GetCurrentAsync(bungieName, apiKey);
         // Bungie meldet manchmal noch kurz einen Run, dessen Ergebnis schon da ist.
         if (status.Activity != null && status.Activity == _over) status = status with { Activity = null, Mode = PlayMode.Orbit };
+        // Wer das Spiel mitten im Run schließt, hängt bei Bungie weiter darin fest. Einmal kann es ein Aussetzer sein.
+        _offline = status.Offline ? _offline + 1 : 0;
+        if (status.Activity != null && (_offline > 1 || _offline == 1 && _current == null))
+            status = status with { Activity = null, Mode = PlayMode.Orbit };
         Seen?.Invoke(status);
         if (!status.Known && _current != null) return false; // weiß Bungie gerade nicht, also läuft der Run weiter
 
