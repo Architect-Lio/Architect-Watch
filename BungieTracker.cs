@@ -62,11 +62,13 @@ public class BungieTracker(HttpClient http)
     public const int RaidMode = 4;
     public const int DungeonMode = 82;
     private const int SocialMode = 40;
+    private const uint Orbit = 82913930;
     private const int PageSize = 100;
     private const int MaxReports = 30; // so viele schnellste Runs werden für die Bestzeit höchstens geprüft
 
     private readonly Dictionary<string, (int Type, string Id)> _players = [];
     private readonly Dictionary<(uint Hash, string Language), string> _activityNames = [];
+    private readonly Dictionary<uint, List<int>> _activityModes = []; // aus der Beschreibung der Aktivität
     private readonly Dictionary<string, bool> _fromBeginning = []; // ändert sich nie, also nur einmal fragen
     private ActivityVariants? _variants;
     private DateTimeOffset _pausedUntil;
@@ -109,7 +111,7 @@ public class BungieTracker(HttpClient http)
     {
         var (type, id) = await FindPlayer(bungieName, apiKey);
         var profile = await Send(HttpMethod.Get, $"{type}/Profile/{id}/?components=200,204,1000", apiKey);
-        return Activity(profile) with { Class = LastClass(profile), Offline = IsOffline(profile) };
+        return await Activity(profile, apiKey) with { Class = LastClass(profile), Offline = IsOffline(profile) };
     }
 
     /// <summary>Den Trupp gibt es nur, solange jemand spielt. Fehlt er, obwohl er öffentlich ist, ist der Spieler offline.</summary>
@@ -124,7 +126,7 @@ public class BungieTracker(HttpClient http)
             .Select(c => (int?)c.Value.GetProperty("classType").GetInt32()).FirstOrDefault(c => c is >= 0 and <= 2);
     }
 
-    private static PlayerStatus Activity(JsonElement profile)
+    private async Task<PlayerStatus> Activity(JsonElement profile, string apiKey)
     {
         if (!profile.TryGetProperty("characterActivities", out var component) ||
             !component.TryGetProperty("data", out var characters))
@@ -135,17 +137,33 @@ public class BungieTracker(HttpClient http)
             .OrderByDescending(Started).FirstOrDefault();
         if (current.ValueKind == JsonValueKind.Undefined) return new PlayerStatus(true, null, null, []);
 
-        List<int> modes = current.TryGetProperty("currentActivityModeTypes", out var types) && types.ValueKind == JsonValueKind.Array
-            ? types.EnumerateArray().Select(m => m.GetInt32()).ToList() : []; // leer im Orbit
+        var hash = current.GetProperty("currentActivityHash").GetUInt32();
+        var modes = Modes(current, "currentActivityModeTypes");
+        if (modes.Count == 0 && hash != Orbit)
+        {
+            // Bei manchen Raids, zum Beispiel im Pantheon, fehlt der Modus. Dann steht er in der Beschreibung.
+            try
+            {
+                if (!_activityModes.ContainsKey(hash)) await LoadDefinition(hash, apiKey);
+                modes = _activityModes[hash];
+            }
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or KeyNotFoundException)
+            {
+                return new PlayerStatus(false, null, null, []); // nicht raten, beim nächsten Mal neu fragen
+            }
+        }
         var mode = modes.FirstOrDefault(m => m is RaidMode or DungeonMode);
         if (mode != 0)
-            return new PlayerStatus(true, new CurrentActivity(current.GetProperty("currentActivityHash").GetUInt32(), mode, Started(current)),
-                null, Party(profile)) { Mode = PlayMode.Run };
+            return new PlayerStatus(true, new CurrentActivity(hash, mode, Started(current)), null, Party(profile)) { Mode = PlayMode.Run };
         return new PlayerStatus(true, null, Started(current), [])
         {
-            Mode = modes.Count == 0 || modes.Contains(SocialMode) ? PlayMode.Orbit : PlayMode.Other,
+            Mode = hash == Orbit || modes.Contains(SocialMode) ? PlayMode.Orbit : PlayMode.Other,
         };
     }
+
+    private static List<int> Modes(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Select(m => m.GetInt32()).ToList() : [];
 
     private static DateTimeOffset Started(JsonElement character) => character.GetProperty("dateActivityStarted").GetDateTimeOffset();
 
@@ -228,11 +246,19 @@ public class BungieTracker(HttpClient http)
 
     public async Task LoadNameAsync(CurrentActivity activity, string apiKey)
     {
+        if (!_activityNames.ContainsKey((activity.Hash, Texts.Code))) await LoadDefinition(activity.Hash, apiKey);
+    }
+
+    /// <summary>Merkt sich Name und Modus einer Aktivität.</summary>
+    private async Task LoadDefinition(uint hash, string apiKey)
+    {
         var language = Texts.Code;
-        if (_activityNames.ContainsKey((activity.Hash, language))) return;
-        var definition = await Send(HttpMethod.Get, $"Manifest/DestinyActivityDefinition/{activity.Hash}/?lc={language}", apiKey);
+        var definition = await Send(HttpMethod.Get, $"Manifest/DestinyActivityDefinition/{hash}/?lc={language}", apiKey);
         if (definition.GetProperty("displayProperties").GetProperty("name").GetString() is { Length: > 0 } name)
-            _activityNames[(activity.Hash, language)] = name;
+            _activityNames[(hash, language)] = name;
+        var modes = Modes(definition, "activityModeTypes");
+        if (ActivityVariants.ModeOf(definition) is > 0 and var mode) modes.Insert(0, mode); // manchmal verrät ihn nur der Typ
+        _activityModes[hash] = modes;
     }
 
     // ---------- Abschlüsse der Mitspieler ----------

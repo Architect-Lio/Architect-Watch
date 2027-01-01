@@ -111,7 +111,7 @@ public class ActivityVariants
     }
 
     /// <summary>Viele Einträge nennen nur den Typ oder nur den Modus, deshalb zählt beides. 0 = weder Raid noch Dungeon.</summary>
-    private static int ModeOf(JsonElement activity)
+    public static int ModeOf(JsonElement activity)
     {
         var type = activity.TryGetProperty("activityTypeHash", out var hash) ? hash.GetUInt32() : 0;
         List<int> modes = activity.TryGetProperty("activityModeTypes", out var list) && list.ValueKind == JsonValueKind.Array
