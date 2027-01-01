@@ -24,6 +24,7 @@ public class OverlaySettings
 {
     public bool UhrAnzeigen { get; set; } = true;
     public bool TimerAnzeigen { get; set; } = true;
+    public bool TimerAutomatisch { get; set; } = true; // startet und stoppt mit Raid oder Dungeon
     public bool TrackerAnzeigen { get; set; } = true;
     public bool AktivitaetAnzeigen { get; set; } = true;
     public bool MitspielerAnzeigen { get; set; } = true; // Abschlüsse des Einsatztrupps im laufenden Raid oder Dungeon

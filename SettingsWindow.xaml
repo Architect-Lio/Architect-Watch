@@ -50,6 +50,8 @@
                     <TextBlock Text="Anzeigen" FontSize="20" Margin="0,0,0,4" />
                     <CheckBox x:Name="ClockBox" Style="{StaticResource Toggle}" Content="Uhr" />
                     <CheckBox x:Name="TimerBox" Style="{StaticResource Toggle}" Content="Timer" />
+                    <CheckBox x:Name="AutoTimerBox" Style="{StaticResource Toggle}" Content="Timer startet und stoppt von selbst"
+                              ToolTip="Läuft mit, sobald ein Raid oder Dungeon beginnt, und zeigt am Ende die Zeit von Bungie. Greifst du selbst ein, bleibt der Timer bis zur nächsten Aktivität bei dir." />
                     <CheckBox x:Name="ActivityBox" Style="{StaticResource Toggle}" Content="Aktivität und Bestzeit" />
                     <CheckBox x:Name="FireteamBox" Style="{StaticResource Toggle}" Content="Mitspieler: so oft schon geschafft"
                               ToolTip="Zeigt im laufenden Raid oder Dungeon, wie oft jeder im Einsatztrupp ihn geschafft hat, alle Schwierigkeitsgrade zusammen" />

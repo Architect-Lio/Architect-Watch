@@ -77,6 +77,7 @@ public partial class SettingsWindow : Window
             case TabOverlay:
                 ClockBox.IsChecked = settings.UhrAnzeigen;
                 TimerBox.IsChecked = settings.TimerAnzeigen;
+                AutoTimerBox.IsChecked = settings.TimerAutomatisch;
                 ActivityBox.IsChecked = settings.AktivitaetAnzeigen;
                 FireteamBox.IsChecked = settings.MitspielerAnzeigen;
                 TrackerBox.IsChecked = settings.TrackerAnzeigen;
@@ -137,6 +138,7 @@ public partial class SettingsWindow : Window
         settings.BungieName = NameBox.Text.Trim();
         settings.UhrAnzeigen = ClockBox.IsChecked == true;
         settings.TimerAnzeigen = TimerBox.IsChecked == true;
+        settings.TimerAutomatisch = AutoTimerBox.IsChecked == true;
         settings.AktivitaetAnzeigen = ActivityBox.IsChecked == true;
         settings.MitspielerAnzeigen = FireteamBox.IsChecked == true;
         settings.TrackerAnzeigen = TrackerBox.IsChecked == true;

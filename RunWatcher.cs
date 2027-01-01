@@ -12,26 +12,32 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
     private TimeSpan? _best;
     private bool _bestLoaded;
     private (CurrentActivity Activity, RunResult Run)? _done;
+    private CurrentActivity? _over;
 
-    /// <summary>Kommt bei jeder Abfrage, noch bevor die Bestzeit geladen ist.</summary>
-    public event Action<CurrentActivity?, List<PartyMember>>? Seen;
+    /// <summary>Kommt bei jeder Antwort von Bungie, noch bevor Name und Bestzeit geladen sind.</summary>
+    public event Action<PlayerStatus>? Seen;
+
+    /// <summary>Das Ergebnis eines beendeten Runs ist da, geschafft oder nicht.</summary>
+    public event Action<CurrentActivity, RunResult>? Finished;
 
     /// <summary>Fragt Bungie einmal ab. Gibt true zurück, wenn gerade ein Run abgeschlossen wurde.</summary>
     public async Task<bool> PollAsync(DateTimeOffset now)
     {
-        var (activity, party) = await tracker.GetCurrentAsync(bungieName, apiKey);
-        Seen?.Invoke(activity, party);
+        var status = await tracker.GetCurrentAsync(bungieName, apiKey);
+        if (status == null && _current != null) return false; // weiß Bungie gerade nicht, also läuft der Run weiter
+        // Bungie meldet manchmal noch kurz einen Run, dessen Ergebnis schon da ist.
+        if (status?.Activity != null && status.Activity == _over) status = status with { Activity = null };
+        if (status != null) Seen?.Invoke(status);
 
-        if (activity != null)
+        if (status?.Activity is { } activity)
         {
-            var sameRun = activity == _current || activity == _finished;
+            if (activity != _current && activity != _finished) (_best, _bestLoaded) = (null, false);
             _current = activity;
             _finished = null;
             _done = null;
-            if (!sameRun)
+            await tracker.LoadNameAsync(activity, apiKey);
+            if (!_bestLoaded)
             {
-                _best = null;
-                _bestLoaded = false;
                 _best = await tracker.GetBestAsync(bungieName, apiKey, activity);
                 _bestLoaded = true;
             }
@@ -54,7 +60,9 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
         }
 
         _done = run.Completed ? (_finished, run) : null;
+        _over = _finished;
         _finished = null;
+        Finished?.Invoke(_over, run);
         return run.Completed;
     }
 
@@ -67,10 +75,10 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
         if (_current != null)
         {
             var elapsed = now - _current.Started;
-            return $"{_current.Name}\n{Format(elapsed < TimeSpan.Zero ? TimeSpan.Zero : elapsed)} · {BestText()}";
+            return $"{tracker.NameOf(_current)}\n{Format(elapsed < TimeSpan.Zero ? TimeSpan.Zero : elapsed)} · {BestText()}";
         }
-        if (_finished != null) return $"{_finished.Name}\nErgebnis wird geladen …";
-        return _done is { } done ? Describe(done.Activity.Name, done.Run) : "Kein Raid oder Dungeon aktiv";
+        if (_finished != null) return $"{tracker.NameOf(_finished)}\nErgebnis wird geladen …";
+        return _done is { } done ? Describe(tracker.NameOf(done.Activity), done.Run) : "Kein Raid oder Dungeon aktiv";
     }
 
     /// <summary>Dasselbe für die Leiste mit Symbolen statt Wörtern. Leer, wenn nichts läuft.</summary>
@@ -82,16 +90,16 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
             var elapsed = now - _current.Started;
             return
             [
-                BarSymbols.ForMode(_current.Mode, $"{_current.Name}  {Format(elapsed < TimeSpan.Zero ? TimeSpan.Zero : elapsed)}"),
+                BarSymbols.ForMode(_current.Mode, $"{tracker.NameOf(_current)}  {Format(elapsed < TimeSpan.Zero ? TimeSpan.Zero : elapsed)}"),
                 new(BarSymbols.Best, best),
             ];
         }
-        if (_finished != null) return [BarSymbols.ForMode(_finished.Mode, $"{_finished.Name}  …")];
+        if (_finished != null) return [BarSymbols.ForMode(_finished.Mode, $"{tracker.NameOf(_finished)}  …")];
         if (_done is not { } done) return [];
 
         return
         [
-            BarSymbols.ForMode(done.Activity.Mode, done.Activity.Name),
+            BarSymbols.ForMode(done.Activity.Mode, tracker.NameOf(done.Activity)),
             new(BarSymbols.Done, Format(done.Run.Duration)),
             !done.Run.FromBeginning ? new(BarSymbols.Checkpoint, "Checkpoint")
                 : IsNewBest(done.Run) ? new(BarSymbols.Best, "Neu!")

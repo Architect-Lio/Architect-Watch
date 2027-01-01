@@ -22,7 +22,10 @@ public partial class MainWindow : Window
     private const int GwlExStyle = -20;
     private const int WsExTransparent = 0x20;
 
-    private readonly Stopwatch _stopwatch = new();
+    // Nur wenn der Run gerade erst begonnen hat, kommt der Start-Sound. Beim App-Start mittendrin bleibt es still.
+    private static readonly TimeSpan JustStarted = TimeSpan.FromMinutes(2);
+
+    private readonly RunTimer _timer = new(TimeProvider.System);
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private readonly DispatcherTimer _trackerTimer = new();
     private readonly DispatcherTimer _activityTimer = new() { Interval = TimeSpan.FromSeconds(30) };
@@ -38,6 +41,7 @@ public partial class MainWindow : Window
     private DateTime _dimMenuClosed;
     private int _loadoutKeys;
     private RunWatcher? _watcher;
+    private string _watchedName = "";
     private readonly Fireteam _fireteam;
     private readonly DispatcherTimer _dimTimer = new() { Interval = TimeSpan.FromMinutes(5) };
     private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
@@ -125,15 +129,7 @@ public partial class MainWindow : Window
         _trackerTimer.Interval = TimeSpan.FromMinutes(Math.Clamp(_settings.TrackerMinuten, 2, 1440));
         _trackerTimer.IsEnabled = NeedsTracker;
         _stats = null;
-        _watcher = (_settings.AktivitaetAnzeigen || _settings.MitspielerAnzeigen) && _settings.BungieName.Length > 0 && _apiKey.Length > 0
-            ? new RunWatcher(_tracker, _settings.BungieName, _apiKey)
-            : null;
-        if (_watcher != null)
-            _watcher.Seen += (activity, party) =>
-            {
-                if (_settings.MitspielerAnzeigen) _ = _fireteam.UpdateAsync(activity, party);
-            };
-        _activityTimer.IsEnabled = _watcher != null;
+        WatchActivity();
         RegisterHotkeys();
         ApplyClickThrough();
         ApplyPin();
@@ -144,6 +140,36 @@ public partial class MainWindow : Window
         ShowUpdate();
         CheckForUpdate();
     }
+
+    /// <summary>Ein laufender Run bleibt beim Speichern der Einstellungen bekannt.</summary>
+    private void WatchActivity()
+    {
+        if (!NeedsActivity || _settings.BungieName.Length == 0 || _apiKey.Length == 0) _watcher = null;
+        else if (_watcher == null || _watchedName != _settings.BungieName)
+        {
+            _watchedName = _settings.BungieName;
+            _watcher = new RunWatcher(_tracker, _watchedName, _apiKey);
+            _watcher.Seen += Activity_Seen;
+            _watcher.Finished += (activity, result) =>
+            {
+                if (_settings.TimerAutomatisch) _timer.Finish(activity, result);
+            };
+        }
+        if (_watcher == null || !_settings.TimerAutomatisch) _timer.StopFollowing();
+        _activityTimer.IsEnabled = _watcher != null;
+    }
+
+    private void Activity_Seen(PlayerStatus status)
+    {
+        if (_settings.MitspielerAnzeigen) _ = _fireteam.UpdateAsync(status.Activity, status.Party);
+        if (!_settings.TimerAutomatisch) return;
+        var change = _timer.Follow(status.Activity, status.Left);
+        if (change == TimerChange.Started && _timer.Elapsed < JustStarted) PlaySound(_settings.SoundStart);
+        if (change == TimerChange.Stopped) PlaySound(_settings.SoundStopp);
+        UpdateClock();
+    }
+
+    private bool NeedsActivity => _settings.AktivitaetAnzeigen || _settings.MitspielerAnzeigen || _settings.TimerAutomatisch;
 
     private bool NeedsTracker => _settings.TrackerAnzeigen || BarShows("Heute");
 
@@ -286,9 +312,9 @@ public partial class MainWindow : Window
     private void UpdateClock()
     {
         ClockText.Text = DateTime.Now.ToString("HH:mm:ss");
-        TimerText.Text = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
-        TimerText.Foreground = _stopwatch.IsRunning ? _timerRunning : _timerPaused;
-        TimerButton.Content = _stopwatch.IsRunning ? "\uE769" : "\uE768"; // Pause : Start
+        TimerText.Text = _timer.Elapsed.ToString(@"hh\:mm\:ss");
+        TimerText.Foreground = _timer.IsRunning ? _timerRunning : _timerPaused;
+        TimerButton.Content = _timer.IsRunning ? "\uE769" : "\uE768"; // Pause : Start
 
         ActivityText.Text = _watcher?.Text(DateTimeOffset.Now) ?? "Kein Raid oder Dungeon aktiv";
         if (_bar.IsVisible) UpdateBar();
@@ -298,14 +324,14 @@ public partial class MainWindow : Window
 
     private void ToggleTimer()
     {
-        if (_stopwatch.IsRunning) _stopwatch.Stop(); else _stopwatch.Start();
-        PlaySound(_stopwatch.IsRunning ? _settings.SoundStart : _settings.SoundStopp);
+        _timer.Toggle();
+        PlaySound(_timer.IsRunning ? _settings.SoundStart : _settings.SoundStopp);
         UpdateClock();
     }
 
     private void ResetTimer()
     {
-        _stopwatch.Reset();
+        _timer.Reset();
         UpdateClock();
     }
 
@@ -329,7 +355,7 @@ public partial class MainWindow : Window
     {
         if (_settings.BungieName.Length == 0)
         {
-            if (_settings.TrackerAnzeigen || _settings.AktivitaetAnzeigen || _settings.MitspielerAnzeigen)
+            if (_settings.TrackerAnzeigen || NeedsActivity)
                 StatusText.Text = "Trag in den Einstellungen deinen Bungie-Namen ein.";
             return;
         }

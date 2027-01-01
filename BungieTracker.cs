@@ -7,7 +7,13 @@ namespace Architect;
 public record TrackerStats(int RaidsToday, int RaidsWeek, int DungeonsToday, int DungeonsWeek);
 
 /// <summary>Der Raid oder Dungeon, in dem der Spieler gerade ist.</summary>
-public record CurrentActivity(uint Hash, int Mode, string Name, DateTimeOffset Started);
+public record CurrentActivity(uint Hash, int Mode, DateTimeOffset Started);
+
+/// <summary>
+/// Was der Spieler gerade macht. Activity ist null, wenn er in keinem Raid oder Dungeon ist. Left ist dann der Beginn
+/// dessen, was er stattdessen macht, zum Beispiel Orbit. Party ist der Einsatztrupp.
+/// </summary>
+public record PlayerStatus(CurrentActivity? Activity, DateTimeOffset? Left, List<PartyMember> Party);
 
 /// <summary>Ergebnis eines beendeten Runs. FromBeginning ist false, wenn an einem Checkpoint gestartet wurde.</summary>
 public record RunResult(bool Completed, TimeSpan Duration, bool FromBeginning);
@@ -66,30 +72,28 @@ public class BungieTracker(HttpClient http)
 
     // ---------- Aktuelle Aktivität und Bestzeit ----------
 
-    /// <summary>Activity ist null, wenn der Spieler gerade in keinem Raid oder Dungeon ist. Party ist der Einsatztrupp.</summary>
-    public async Task<(CurrentActivity? Activity, List<PartyMember> Party)> GetCurrentAsync(string bungieName, string apiKey)
+    /// <summary>Null, wenn Bungie gerade nichts über die Aktivität sagt. Das heißt nicht, dass sie zu Ende ist.</summary>
+    public async Task<PlayerStatus?> GetCurrentAsync(string bungieName, string apiKey)
     {
         var (type, id) = await FindPlayer(bungieName, apiKey);
         var profile = await Send(HttpMethod.Get, $"{type}/Profile/{id}/?components=204,1000", apiKey);
         if (!profile.TryGetProperty("characterActivities", out var component) ||
             !component.TryGetProperty("data", out var characters))
-            return (null, []);
+            return null;
 
+        DateTimeOffset? left = null;
         foreach (var character in characters.EnumerateObject())
         {
             var hash = character.Value.GetProperty("currentActivityHash").GetUInt32();
-            if (hash == 0 || !character.Value.TryGetProperty("currentActivityModeTypes", out var modes) ||
-                modes.ValueKind != JsonValueKind.Array)
-                continue;
-
-            var mode = modes.EnumerateArray().Select(m => m.GetInt32())
-                .FirstOrDefault(m => m is RaidMode or DungeonMode);
-            if (mode == 0) continue;
+            if (hash == 0) continue;
 
             var started = character.Value.GetProperty("dateActivityStarted").GetDateTimeOffset();
-            return (new CurrentActivity(hash, mode, await ActivityName(hash, apiKey), started), Party(profile));
+            var mode = character.Value.TryGetProperty("currentActivityModeTypes", out var modes) && modes.ValueKind == JsonValueKind.Array
+                ? modes.EnumerateArray().Select(m => m.GetInt32()).FirstOrDefault(m => m is RaidMode or DungeonMode) : 0;
+            if (mode != 0) return new PlayerStatus(new CurrentActivity(hash, mode, started), null, Party(profile));
+            if (left == null || started > left) left = started;
         }
-        return (null, []);
+        return new PlayerStatus(null, left, []);
     }
 
     private static List<PartyMember> Party(JsonElement profile)
@@ -119,11 +123,14 @@ public class BungieTracker(HttpClient http)
     /// <summary>Sucht den beendeten Run in der Historie. Null, solange Bungie ihn noch nicht eingetragen hat.</summary>
     public async Task<RunResult?> FindRunAsync(string bungieName, string apiKey, CurrentActivity activity)
     {
-        await foreach (var run in History(bungieName, apiKey, activity.Mode, activity.Started.AddMinutes(-5)))
-            if (IsActivity(run, activity.Hash))
-                return new RunResult(IsCompleted(run), TimeSpan.FromSeconds(Seconds(run)),
-                    await StartedFromBeginning(InstanceId(run), apiKey));
-        return null;
+        // Wer nachkommt, findet den Run mit früherem Beginn. Ein kurz davor abgebrochener Run zählt nicht, er war da schon vorbei.
+        JsonElement? found = null;
+        await foreach (var run in History(bungieName, apiKey, activity.Mode, activity.Started.AddHours(-12)))
+            if (IsActivity(run, activity.Hash) && Period(run) < activity.Started.AddMinutes(5) &&
+                Period(run).AddSeconds(Seconds(run)) > activity.Started && (found == null || Period(run) > Period(found.Value)))
+                found = run;
+        return found is not { } match ? null : new RunResult(IsCompleted(match), TimeSpan.FromSeconds(Seconds(match)),
+            await StartedFromBeginning(InstanceId(match), apiKey));
     }
 
     private async Task<bool> StartedFromBeginning(string instanceId, string apiKey)
@@ -133,12 +140,16 @@ public class BungieTracker(HttpClient http)
                value.ValueKind == JsonValueKind.True;
     }
 
-    private async Task<string> ActivityName(uint hash, string apiKey)
+    /// <summary>Der Name, sobald er geladen ist. Bis dahin nur "Raid" oder "Dungeon".</summary>
+    public string NameOf(CurrentActivity activity) =>
+        _activityNames.GetValueOrDefault(activity.Hash) ?? (activity.Mode == RaidMode ? "Raid" : "Dungeon");
+
+    public async Task LoadNameAsync(CurrentActivity activity, string apiKey)
     {
-        if (_activityNames.TryGetValue(hash, out var known)) return known;
-        var definition = await Send(HttpMethod.Get, $"Manifest/DestinyActivityDefinition/{hash}/?lc=de", apiKey);
-        return _activityNames[hash] =
-            definition.GetProperty("displayProperties").GetProperty("name").GetString() ?? "Unbekannt";
+        if (_activityNames.ContainsKey(activity.Hash)) return;
+        var definition = await Send(HttpMethod.Get, $"Manifest/DestinyActivityDefinition/{activity.Hash}/?lc=de", apiKey);
+        if (definition.GetProperty("displayProperties").GetProperty("name").GetString() is { Length: > 0 } name)
+            _activityNames[activity.Hash] = name;
     }
 
     // ---------- Abschlüsse der Mitspieler ----------
