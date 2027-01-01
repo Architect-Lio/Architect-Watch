@@ -15,8 +15,11 @@ public record CurrentActivity(uint Hash, int Mode, DateTimeOffset Started);
 /// </summary>
 public record PlayerStatus(CurrentActivity? Activity, DateTimeOffset? Left, List<PartyMember> Party);
 
-/// <summary>Ergebnis eines beendeten Runs. FromBeginning ist false, wenn an einem Checkpoint gestartet wurde.</summary>
-public record RunResult(bool Completed, TimeSpan Duration, bool FromBeginning);
+/// <summary>
+/// Ergebnis eines beendeten Runs. FromBeginning ist false, wenn an einem Checkpoint gestartet wurde, und null, wenn
+/// der Bericht dazu nicht erreichbar ist.
+/// </summary>
+public record RunResult(bool Completed, TimeSpan Duration, bool? FromBeginning);
 
 /// <summary>Fehlermeldung von Bungie. Der Text ist immer englisch und wird nicht angezeigt.</summary>
 public class BungieException(int code, string message) : HttpRequestException(message)
@@ -41,6 +44,7 @@ public class BungieTracker(HttpClient http)
 
     private readonly Dictionary<string, (int Type, string Id)> _players = [];
     private readonly Dictionary<(uint Hash, string Language), string> _activityNames = [];
+    private readonly Dictionary<string, bool> _fromBeginning = []; // ändert sich nie, also nur einmal fragen
     private ActivityVariants? _variants;
 
     // ---------- Zähler ----------
@@ -110,7 +114,10 @@ public class BungieTracker(HttpClient http)
             member.TryGetProperty("displayName", out var name) ? name.GetString() ?? "?" : "?")).ToList();
     }
 
-    /// <summary>Schnellster geschaffter Run ab dem ersten Encounter. Checkpoint-Runs zählen nicht.</summary>
+    /// <summary>
+    /// Schnellster geschaffter Run ab dem ersten Encounter. Checkpoint-Runs zählen nicht. Löst eine TextException aus,
+    /// wenn sich das nicht prüfen lässt, weil die Berichte nicht erreichbar sind.
+    /// </summary>
     public async Task<TimeSpan?> GetBestAsync(string bungieName, string apiKey, CurrentActivity activity)
     {
         var runs = new Dictionary<string, double>();
@@ -133,15 +140,42 @@ public class BungieTracker(HttpClient http)
             if (IsActivity(run, activity.Hash) && Period(run) < activity.Started.AddMinutes(5) &&
                 Period(run).AddSeconds(Seconds(run)) > activity.Started && (found == null || Period(run) > Period(found.Value)))
                 found = run;
-        return found is not { } match ? null : new RunResult(IsCompleted(match), TimeSpan.FromSeconds(Seconds(match)),
-            await StartedFromBeginning(InstanceId(match), apiKey));
+        if (found is not { } match) return null;
+
+        bool? fromBeginning = null;
+        try
+        {
+            fromBeginning = await StartedFromBeginning(InstanceId(match), apiKey);
+        }
+        catch (TextException)
+        {
+            // Zeit und Abschluss stehen auch ohne den Bericht fest
+        }
+        return new RunResult(IsCompleted(match), TimeSpan.FromSeconds(Seconds(match)), fromBeginning);
     }
 
+    /// <summary>
+    /// Nur der Bericht zum Run verrät das. Er liegt auf einem eigenen Server, den manche Werbeblocker wegen seines
+    /// Namens sperren. Dann gibt es eine TextException.
+    /// </summary>
     private async Task<bool> StartedFromBeginning(string instanceId, string apiKey)
     {
-        var report = await Send(HttpMethod.Get, $"{ReportRoot}{instanceId}/", apiKey);
-        return report.TryGetProperty("activityWasStartedFromBeginning", out var value) &&
-               value.ValueKind == JsonValueKind.True;
+        if (_fromBeginning.TryGetValue(instanceId, out var known)) return known;
+        JsonElement report;
+        try
+        {
+            report = await Send(HttpMethod.Get, $"{ReportRoot}{instanceId}/", apiKey);
+        }
+        catch (BungieException)
+        {
+            return false; // zu diesem Run gibt es keinen Bericht
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            throw new TextException("ErrorReports");
+        }
+        return _fromBeginning[instanceId] = report.TryGetProperty("activityWasStartedFromBeginning", out var value) &&
+            value.ValueKind == JsonValueKind.True;
     }
 
     /// <summary>Der Name in der gewählten Sprache, sobald er geladen ist. Bis dahin nur "Raid" oder "Dungeon".</summary>

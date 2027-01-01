@@ -9,6 +9,10 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
     private CurrentActivity? _current;
     private CurrentActivity? _finished;
     private DateTimeOffset _finishedAt;
+    // Die Bestzeit braucht viele Abfragen. Klappt sie nicht, wird nicht bei jeder Gelegenheit neu gefragt.
+    private static readonly TimeSpan BestRetry = TimeSpan.FromMinutes(10);
+
+    private DateTimeOffset _nextBest;
     private TimeSpan? _best;
     private bool _bestLoaded;
     private (CurrentActivity Activity, RunResult Run)? _done;
@@ -31,13 +35,14 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
 
         if (status?.Activity is { } activity)
         {
-            if (activity != _current && activity != _finished) (_best, _bestLoaded) = (null, false);
+            if (activity != _current && activity != _finished) (_best, _bestLoaded, _nextBest) = (null, false, now);
             _current = activity;
             _finished = null;
             _done = null;
             await LoadNameAsync();
-            if (!_bestLoaded)
+            if (!_bestLoaded && now >= _nextBest)
             {
+                _nextBest = now + BestRetry;
                 _best = await tracker.GetBestAsync(bungieName, apiKey, activity);
                 _bestLoaded = true;
             }
@@ -107,18 +112,18 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
         [
             BarSymbols.ForMode(done.Activity.Mode, tracker.NameOf(done.Activity)),
             new(BarSymbols.Done, Format(done.Run.Duration)),
-            !done.Run.FromBeginning ? new(BarSymbols.Checkpoint, Texts.Get("Checkpoint"))
+            done.Run.FromBeginning == false ? new(BarSymbols.Checkpoint, Texts.Get("Checkpoint"))
                 : IsNewBest(done.Run) ? new(BarSymbols.Best, Texts.Get("NewBestShort"))
                 : new(BarSymbols.Best, best),
         ];
     }
 
-    private bool IsNewBest(RunResult run) => _bestLoaded && (_best == null || run.Duration < _best);
+    private bool IsNewBest(RunResult run) => _bestLoaded && run.FromBeginning == true && (_best == null || run.Duration < _best);
 
     private string Describe(string name, RunResult run)
     {
         var time = $"{Texts.Get("Cleared", name)}\n{Format(run.Duration)}";
-        if (!run.FromBeginning) return $"{time} · {Texts.Get("FromCheckpoint")}";
+        if (run.FromBeginning == false) return $"{time} · {Texts.Get("FromCheckpoint")}";
         if (IsNewBest(run)) return $"{time} · {Texts.Get("NewBest")}";
         return $"{time} · {BestText()}";
     }

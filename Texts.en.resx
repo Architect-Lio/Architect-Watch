@@ -249,4 +249,5 @@
   <data name="FeedbackHelp" xml:space="preserve"><value>A form on GitHub opens in your browser. Nothing is sent until you submit it there. You need a GitHub account, and your message is public.</value></data>
   <data name="FeedbackSent" xml:space="preserve"><value>Architect fills in:</value></data>
   <data name="FeedbackOpen" xml:space="preserve"><value>Open on GitHub</value></data>
+  <data name="ErrorReports" xml:space="preserve"><value>No best time: stats.bungie.net cannot be reached, maybe an ad blocker blocks it.</value></data>
 </root>

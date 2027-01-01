@@ -43,6 +43,8 @@ You need neither an API key nor .NET. Windows may warn you on the first start be
 
 The DIM window needs the Microsoft Edge WebView2 Runtime, which is already part of Windows 11.
 
+No best time? Ad blockers in the browser do not matter, but some routers and DNS filters block `stats.bungie.net` because of its name. Allow that address, Architect reads the reports of your runs there.
+
 ## Language
 
 Architect is German on a German Windows and English otherwise. You can choose the language yourself in the settings under "Overlay", no restart needed. Activity names from Bungie follow your choice. DIM has its own language setting.

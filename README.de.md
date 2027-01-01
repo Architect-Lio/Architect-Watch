@@ -43,6 +43,8 @@ Ein API-Schlüssel und .NET sind dafür nicht nötig. Windows kann beim ersten S
 
 Für das DIM-Fenster braucht es die Microsoft Edge WebView2 Runtime, die bei Windows 11 schon dabei ist.
 
+Keine Bestzeit? Werbeblocker im Browser spielen keine Rolle, aber manche Router und DNS-Filter sperren `stats.bungie.net` wegen des Namens. Gib die Adresse dort frei, denn von ihr liest Architect die Berichte deiner Runs.
+
 ## Sprache
 
 Auf einem deutschen Windows ist Architect deutsch, sonst englisch. In den Einstellungen unter „Overlay“ wählst du die Sprache auch selbst, ohne Neustart. Die Namen der Aktivitäten von Bungie richten sich danach. DIM hat eine eigene Einstellung für die Sprache.
