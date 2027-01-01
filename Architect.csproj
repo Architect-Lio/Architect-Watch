@@ -23,9 +23,38 @@
     <EmbeddedResource Update="Texts.en.resx" WithCulture="false" LogicalName="Texts.en.resources" />
   </ItemGroup>
 
-  <!-- Der Bungie-API-Schlüssel wird beim Bauen in die App eingebettet. -->
-  <ItemGroup Condition="Exists('$(ApiKeyFile)')">
-    <EmbeddedResource Include="$(ApiKeyFile)" LogicalName="api-key" />
-  </ItemGroup>
+  <!-- Der Bungie-API-Schlüssel wird bei jedem Bauen neu verschlüsselt und dann eingebettet. Gelesen wird er von ApiKey.cs. -->
+  <UsingTask TaskName="EncryptKey" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Source ParameterType="System.String" Required="true" />
+      <Target ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Security.Cryptography" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var salt = new byte[32];
+        using (var random = RandomNumberGenerator.Create()) random.GetBytes(salt);
+        using (var sha = SHA256.Create())
+        using (var aes = Aes.Create())
+        {
+            aes.Key = sha.ComputeHash(salt.Concat(Encoding.UTF8.GetBytes("Architect")).ToArray());
+            var text = Encoding.UTF8.GetBytes(File.ReadAllText(Source).Trim());
+            using (var encryptor = aes.CreateEncryptor())
+                File.WriteAllBytes(Target, salt.Concat(aes.IV).Concat(encryptor.TransformFinalBlock(text, 0, text.Length)).ToArray());
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="EmbedKey" BeforeTargets="AssignTargetPaths" Condition="Exists('$(ApiKeyFile)')">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <EncryptKey Source="$(ApiKeyFile)" Target="$(IntermediateOutputPath)daten.bin" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)daten.bin" LogicalName="daten" />
+    </ItemGroup>
+  </Target>
 
 </Project>

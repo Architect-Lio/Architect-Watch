@@ -36,7 +36,7 @@ public partial class MainWindow : Window
     {
         AutomaticDecompression = System.Net.DecompressionMethods.All,
     }) { Timeout = TimeSpan.FromSeconds(20) });
-    private readonly string _apiKey = ReadApiKey();
+    private readonly string _apiKey = ApiKey.Read();
     private OverlaySettings _settings = new();
     private readonly BarWindow _bar;
     private DimWindow? _dim;
@@ -499,12 +499,6 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Der Schlüssel kommt beim Bauen aus api-key.txt in die App.</summary>
-    private static string ReadApiKey()
-    {
-        using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("api-key");
-        return stream == null ? "" : new StreamReader(stream).ReadToEnd().Trim();
-    }
 
     private async void OpenMenu_Click(object sender, RoutedEventArgs e)
     {

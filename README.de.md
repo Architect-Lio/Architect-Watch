@@ -76,7 +76,7 @@ dotnet publish Architect.csproj -c Release -o App
 .\App\Architect.exe
 ```
 
-Der Schlüssel wird in die App eingebettet. Wer die fertige App bekommt, kann ihn auslesen. `api-key.txt` gehört nie ins Repo. Ohne Schlüssel lässt sich die App bauen, aber Zähler und Aktivität funktionieren nicht.
+Der Schlüssel wird verschlüsselt in die App eingebettet und steht in keiner Datei lesbar. Die App muss ihn aber selbst entschlüsseln, wer es darauf anlegt, kommt also trotzdem heran. `api-key.txt` gehört nie ins Repo. Ohne Schlüssel lässt sich die App bauen, aber Zähler und Aktivität funktionieren nicht.
 
 `Weitergeben.cmd` baut `Weitergabe\Architect.zip` zum Weitergeben. Darin stecken .NET und der Schlüssel, aber nicht deine Einstellungen.
 
