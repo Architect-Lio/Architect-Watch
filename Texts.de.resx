@@ -118,7 +118,7 @@
   <data name="TabKeys" xml:space="preserve"><value>Tasten &amp; Sounds</value></data>
   <data name="TabStart" xml:space="preserve"><value>Start &amp; Updates</value></data>
   <data name="Defaults" xml:space="preserve"><value>Standard wiederherstellen</value></data>
-  <data name="DefaultsTip" xml:space="preserve"><value>Setzt nur diesen Reiter zurück. Gilt erst nach dem Speichern.</value></data>
+  <data name="DefaultsTip" xml:space="preserve"><value>Setzt nur diesen Reiter zurück, bei den Farben einer Klasse nur diese. Gilt erst nach dem Speichern.</value></data>
   <data name="BungieName" xml:space="preserve"><value>Bungie-Name</value></data>
   <data name="Language" xml:space="preserve"><value>Sprache</value></data>
   <data name="LanguageAuto" xml:space="preserve"><value>Automatisch</value></data>
@@ -250,4 +250,7 @@
   <data name="FeedbackSent" xml:space="preserve"><value>Das trägt Architect ein:</value></data>
   <data name="FeedbackOpen" xml:space="preserve"><value>Auf GitHub öffnen</value></data>
   <data name="ErrorReports" xml:space="preserve"><value>Keine Bestzeit: stats.bungie.net ist nicht erreichbar, vielleicht sperrt es ein Werbeblocker.</value></data>
+  <data name="DesignOwn" xml:space="preserve"><value>Eigene</value></data>
+  <data name="ClassColors" xml:space="preserve"><value>Farben wechseln mit der Klasse</value></data>
+  <data name="ClassColorsTip" xml:space="preserve"><value>Hintergrund, Rahmen, Schrift, Uhr und Leiste richten sich nach der Klasse, die du zuletzt gespielt hast. Bungie meldet einen Wechsel mit etwas Verzögerung. Deine eigenen Farben bleiben gespeichert.</value></data>
 </root>

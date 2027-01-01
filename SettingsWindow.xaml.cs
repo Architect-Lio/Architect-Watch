@@ -18,6 +18,9 @@ public partial class SettingsWindow : Window
     private readonly OverlaySettings _original;
     private readonly MediaPlayer _player = new();
     private bool _loading;
+    private OverlaySettings _colors; // alle Farben samt Designs der Klassen, so wie sie gerade bearbeitet sind
+    private int _design = -1;
+    private bool _designTouched;
 
     /// <summary>Farben, Größe oder Position der Leiste geändert, zum sofortigen Anzeigen.</summary>
     public event Action<OverlaySettings>? Preview;
@@ -29,6 +32,7 @@ public partial class SettingsWindow : Window
     {
         InitializeComponent();
         _original = settings;
+        _colors = settings.Clone();
         NameBox.Text = settings.BungieName;
         foreach (var info in Infos) AddSymbols(info);
         for (var tab = TabOverlay; tab <= TabStart; tab++) Fill(tab, settings);
@@ -38,7 +42,14 @@ public partial class SettingsWindow : Window
         Layout.MaxHeight = SystemParameters.WorkArea.Height - 50; // auf kleinen Bildschirmen scrollen
         foreach (var position in Sides.Append(BarTop).Append(BarBottom)) position.Checked += (_, _) => ShowPreview();
         foreach (var language in Languages.Children.Cast<RadioButton>()) language.Checked += (_, _) => ShowPreview();
-        foreach (var color in Colors) color.Changed += ShowPreview;
+        foreach (var color in Colors) color.Changed += () => { _designTouched = true; ShowPreview(); };
+        foreach (var design in DesignTabs) design.Checked += (sender, _) => SelectDesign(int.Parse((string)((RadioButton)sender).Tag));
+        ClassColorsBox.Click += (_, _) =>
+        {
+            ShowDesigns();
+            _designTouched = false; // zeigt, was nach dem Speichern gilt
+            ShowPreview();
+        };
         foreach (var key in HotkeyFields)
         {
             key.UsedBy = UsedBy;
@@ -69,6 +80,7 @@ public partial class SettingsWindow : Window
     }
 
     private IEnumerable<RadioButton> Sides => BarSides.Children.Cast<RadioButton>();
+    private IEnumerable<RadioButton> DesignTabs => Designs.Children.Cast<RadioButton>();
     private IEnumerable<ToggleButton> Infos => BarInfos.Children.Cast<ToggleButton>();
     private IEnumerable<HotkeyField> HotkeyFields => Keys.Children.OfType<HotkeyField>();
     private ColorField[] Colors => [BackgroundColor, FrameColor, TextColor, ClockColor, RunningColor, PausedColor, BarColor, WarnColor];
@@ -88,7 +100,8 @@ public partial class SettingsWindow : Window
     private void Reset_Click(object sender, RoutedEventArgs e)
     {
         ErrorText.Text = "";
-        Fill(SelectedTab, new OverlaySettings());
+        if (SelectedTab == TabLook && _design >= 0) ResetDesign();
+        else Fill(SelectedTab, new OverlaySettings());
         ShowPreview();
     }
 
@@ -129,15 +142,11 @@ public partial class SettingsWindow : Window
             case TabLook:
                 OverlaySizeSlider.Value = settings.OverlayGroesse; // der Regler begrenzt selbst
                 BarSizeSlider.Value = settings.LeisteGroesse;
-                BackgroundColor.Value = WithoutAlpha(settings.FarbeHintergrund);
-                FrameColor.Value = Short(settings.FarbeRahmen);
-                TextColor.Value = Short(settings.FarbeText);
-                ClockColor.Value = Short(settings.FarbeUhr);
-                RunningColor.Value = Short(settings.FarbeTimerAktiv);
-                PausedColor.Value = Short(settings.FarbeTimerPause);
-                BarColor.Value = WithoutAlpha(settings.BarColor);
-                WarnColor.Value = Short(settings.FarbeWarnung);
+                ClassColorsBox.IsChecked = settings.KlassenFarben;
                 OpacitySlider.Value = Look.TryColor(settings.BarColor, out var bar) ? Math.Round(bar.A / 2.55) : 100;
+                CopyOwnColors(settings, _colors); // die Designs der Klassen behalten ihre Farben
+                FillColors();
+                ShowDesigns();
                 break;
             case TabKeys:
                 TimerKey.Value = settings.TasteStartStopp;
@@ -191,19 +200,12 @@ public partial class SettingsWindow : Window
         settings.OverlayGroesse = (int)Math.Round(OverlaySizeSlider.Value);
         settings.LeisteGroesse = (int)Math.Round(BarSizeSlider.Value);
 
-        // Zuerst die Leiste, weil sie ohne eigene Farbe die Farbe des Hintergrunds hat
-        if (Look.TryColor(BarColor.Value, out var bar))
-        {
-            bar.A = (byte)Math.Round(OpacitySlider.Value * 2.55);
-            settings.FarbeLeiste = bar.ToString();
-        }
-        if (BackgroundColor.IsValid) settings.FarbeHintergrund = BackgroundColor.Value;
-        if (FrameColor.IsValid) settings.FarbeRahmen = FrameColor.Value;
-        if (TextColor.IsValid) settings.FarbeText = TextColor.Value;
-        if (ClockColor.IsValid) settings.FarbeUhr = ClockColor.Value;
-        if (RunningColor.IsValid) settings.FarbeTimerAktiv = RunningColor.Value;
-        if (PausedColor.IsValid) settings.FarbeTimerPause = PausedColor.Value;
-        if (WarnColor.IsValid) settings.FarbeWarnung = WarnColor.Value;
+        ReadColors();
+        CopyOwnColors(_colors, settings);
+        settings.KlassenFarben = ClassColorsBox.IsChecked == true;
+        settings.DesignTitan = _colors.DesignTitan.Clone();
+        settings.DesignJaeger = _colors.DesignJaeger.Clone();
+        settings.DesignWarlock = _colors.DesignWarlock.Clone();
 
         settings.TasteStartStopp = TimerKey.Value;
         settings.TasteReset = ResetKey.Value;
@@ -226,6 +228,7 @@ public partial class SettingsWindow : Window
         CheckContrast();
         var preview = _original.Clone();
         ApplyTo(preview);
+        if (_designTouched) preview.PreviewDesign = _design;
         Preview?.Invoke(preview);
     }
 
@@ -275,6 +278,100 @@ public partial class SettingsWindow : Window
     }
 
     // ---------- Aussehen ----------
+
+    /// <summary>Die Auswahl der Klassen erscheint nur, wenn ihre Designs an sind.</summary>
+    private void ShowDesigns()
+    {
+        var show = ClassColorsBox.IsChecked == true;
+        Designs.Visibility = show ? Visibility.Visible : Visibility.Hidden;
+        if (!show || _design < 0) DesignTabs.First().IsChecked = true;
+    }
+
+    /// <summary>Wechselt, welche Farben die Felder zeigen. Die bisherigen bleiben gemerkt.</summary>
+    private void SelectDesign(int design)
+    {
+        if (design == _design) return;
+        ReadColors();
+        _design = design;
+        _loading = true;
+        FillColors();
+        _loading = false;
+        _designTouched = true;
+        ShowPreview();
+    }
+
+    private void ResetDesign()
+    {
+        var defaults = new OverlaySettings().Design(_design);
+        if (_design == 0) _colors.DesignTitan = defaults;
+        else if (_design == 1) _colors.DesignJaeger = defaults;
+        else _colors.DesignWarlock = defaults;
+        _loading = true;
+        FillColors();
+        _loading = false;
+        _designTouched = true;
+    }
+
+    private void FillColors()
+    {
+        var own = _design < 0;
+        var design = own ? null : _colors.Design(_design);
+        BackgroundColor.Value = WithoutAlpha(design?.FarbeHintergrund ?? _colors.FarbeHintergrund);
+        FrameColor.Value = Short(design?.FarbeRahmen ?? _colors.FarbeRahmen);
+        TextColor.Value = Short(design?.FarbeText ?? _colors.FarbeText);
+        ClockColor.Value = Short(design?.FarbeUhr ?? _colors.FarbeUhr);
+        BarColor.Value = WithoutAlpha(design?.FarbeLeiste ?? _colors.BarColor);
+        RunningColor.Value = Short(_colors.FarbeTimerAktiv);
+        PausedColor.Value = Short(_colors.FarbeTimerPause);
+        WarnColor.Value = Short(_colors.FarbeWarnung);
+        // Diese Farben gelten für alle Klassen
+        foreach (var shared in new[] { RunningColor, PausedColor, WarnColor })
+        {
+            shared.IsEnabled = own;
+            shared.Opacity = own ? 1 : 0.4;
+        }
+    }
+
+    /// <summary>Merkt sich die Felder. Ungültige Farben bleiben, wie sie waren.</summary>
+    private void ReadColors()
+    {
+        static string Valid(ColorField field, string before) => field.IsValid ? field.Value : before;
+        var ownBar = _design < 0 ? Valid(BarColor, _colors.BarColor) : _colors.BarColor;
+        if (Look.TryColor(ownBar, out var bar))
+        {
+            bar.A = (byte)Math.Round(OpacitySlider.Value * 2.55); // gilt für alle Designs
+            _colors.FarbeLeiste = bar.ToString();
+        }
+        if (_design >= 0)
+        {
+            var design = _colors.Design(_design);
+            design.FarbeHintergrund = Valid(BackgroundColor, design.FarbeHintergrund);
+            design.FarbeLeiste = Valid(BarColor, design.FarbeLeiste);
+            design.FarbeRahmen = Valid(FrameColor, design.FarbeRahmen);
+            design.FarbeText = Valid(TextColor, design.FarbeText);
+            design.FarbeUhr = Valid(ClockColor, design.FarbeUhr);
+            return;
+        }
+        _colors.FarbeHintergrund = Valid(BackgroundColor, _colors.FarbeHintergrund);
+        _colors.FarbeRahmen = Valid(FrameColor, _colors.FarbeRahmen);
+        _colors.FarbeText = Valid(TextColor, _colors.FarbeText);
+        _colors.FarbeUhr = Valid(ClockColor, _colors.FarbeUhr);
+        _colors.FarbeTimerAktiv = Valid(RunningColor, _colors.FarbeTimerAktiv);
+        _colors.FarbeTimerPause = Valid(PausedColor, _colors.FarbeTimerPause);
+        _colors.FarbeWarnung = Valid(WarnColor, _colors.FarbeWarnung);
+    }
+
+    private static void CopyOwnColors(OverlaySettings from, OverlaySettings to)
+    {
+        to.FarbeHintergrund = from.FarbeHintergrund;
+        to.FarbeLeiste = from.FarbeLeiste;
+        to.FarbeRahmen = from.FarbeRahmen;
+        to.FarbeText = from.FarbeText;
+        to.FarbeUhr = from.FarbeUhr;
+        to.FarbeTimerAktiv = from.FarbeTimerAktiv;
+        to.FarbeTimerPause = from.FarbeTimerPause;
+        to.FarbeWarnung = from.FarbeWarnung;
+    }
 
     /// <summary>#CC12141C wird zu #12141C. Wie durchsichtig die Leiste ist, steht im Regler.</summary>
     private static string WithoutAlpha(string text) =>

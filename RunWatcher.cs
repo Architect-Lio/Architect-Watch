@@ -28,12 +28,12 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
     public async Task<bool> PollAsync(DateTimeOffset now)
     {
         var status = await tracker.GetCurrentAsync(bungieName, apiKey);
-        if (status == null && _current != null) return false; // weiß Bungie gerade nicht, also läuft der Run weiter
         // Bungie meldet manchmal noch kurz einen Run, dessen Ergebnis schon da ist.
-        if (status?.Activity != null && status.Activity == _over) status = status with { Activity = null };
-        if (status != null) Seen?.Invoke(status);
+        if (status.Activity != null && status.Activity == _over) status = status with { Activity = null };
+        Seen?.Invoke(status);
+        if (!status.Known && _current != null) return false; // weiß Bungie gerade nicht, also läuft der Run weiter
 
-        if (status?.Activity is { } activity)
+        if (status.Activity is { } activity)
         {
             if (activity != _current && activity != _finished) (_best, _bestLoaded, _nextBest) = (null, false, now);
             _current = activity;

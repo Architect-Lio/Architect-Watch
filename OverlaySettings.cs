@@ -19,6 +19,18 @@ public class LoadoutHotkey
         StringComparer.Create(CultureInfo.CurrentCulture, CompareOptions.NumericOrdering | CompareOptions.IgnoreCase);
 }
 
+/// <summary>Die Farben für eine Klasse. Die Deckkraft der Leiste gilt für alle gemeinsam.</summary>
+public class ClassDesign
+{
+    public string FarbeHintergrund { get; set; } = "";
+    public string FarbeLeiste { get; set; } = "";
+    public string FarbeRahmen { get; set; } = "";
+    public string FarbeText { get; set; } = "";
+    public string FarbeUhr { get; set; } = "";
+
+    public ClassDesign Clone() => (ClassDesign)MemberwiseClone();
+}
+
 /// <summary>Alles, was sich ohne Neubauen ändern lässt. Liegt als settings.json neben der EXE.</summary>
 public class OverlaySettings
 {
@@ -73,6 +85,22 @@ public class OverlaySettings
     public string FarbeTimerPause { get; set; } = "#8C93A8";
     public string Schriftart { get; set; } = "Segoe UI";
 
+    // true = Hintergrund, Leiste, Rahmen, Schrift und Uhr richten sich nach der gespielten Klasse
+    public bool KlassenFarben { get; set; } = false;
+    public ClassDesign DesignTitan { get; set; } = new()
+    {
+        FarbeHintergrund = "#1B1210", FarbeLeiste = "#1B1210", FarbeRahmen = "#B5482F", FarbeText = "#F0DCD4", FarbeUhr = "#FF9A7A",
+    };
+    public ClassDesign DesignJaeger { get; set; } = new()
+    {
+        FarbeHintergrund = "#0E1720", FarbeLeiste = "#0E1720", FarbeRahmen = "#2F7FB5", FarbeText = "#D6E6F2", FarbeUhr = "#7CC7FF",
+    };
+    public ClassDesign DesignWarlock { get; set; } = new()
+    {
+        FarbeHintergrund = "#1A160A", FarbeLeiste = "#1A160A", FarbeRahmen = "#C79A2B", FarbeText = "#F3E8CC", FarbeUhr = "#FFD56B",
+    };
+    public int LetzteKlasse { get; set; } = -1; // 0 Titan, 1 Jäger, 2 Warlock, damit das Design gleich beim Start stimmt
+
     public string TasteStartStopp { get; set; } = "Ctrl+Alt+S";
     public string TasteReset { get; set; } = "Ctrl+Alt+R";
     public string TasteKlicks { get; set; } = "Ctrl+Alt+K";
@@ -104,6 +132,29 @@ public class OverlaySettings
 
     [JsonIgnore]
     public string BarColor => FarbeLeiste.Length > 0 ? FarbeLeiste : FarbeHintergrund;
+
+    /// <summary>Nur für die Vorschau: dieses Design zeigen, -1 = eigene Farben. Null = wie im Betrieb.</summary>
+    [JsonIgnore]
+    public int? PreviewDesign { get; set; }
+
+    public ClassDesign Design(int playerClass) => playerClass switch { 0 => DesignTitan, 1 => DesignJaeger, _ => DesignWarlock };
+
+    /// <summary>Die Einstellungen mit den Farben, die gerade gelten sollen. Gespeichert wird davon nichts.</summary>
+    public OverlaySettings Dressed(int playerClass)
+    {
+        var shown = PreviewDesign ?? (KlassenFarben ? playerClass : -1);
+        if (shown is < 0 or > 2) return this;
+        var design = Design(shown);
+        var dressed = (OverlaySettings)MemberwiseClone();
+        dressed.FarbeHintergrund = design.FarbeHintergrund;
+        dressed.FarbeRahmen = design.FarbeRahmen;
+        dressed.FarbeText = design.FarbeText;
+        dressed.FarbeUhr = design.FarbeUhr;
+        var bar = Look.Brush(design.FarbeLeiste).Color;
+        bar.A = Look.Brush(BarColor).Color.A;
+        dressed.FarbeLeiste = bar.ToString();
+        return dressed;
+    }
 
     public const int MinSize = 75, MaxSize = 200;
 

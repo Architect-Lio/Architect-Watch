@@ -155,7 +155,17 @@
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="{local:Text Colors}" FontSize="20" Margin="0,0,0,4" />
+                    <DockPanel Margin="0,0,0,2">
+                        <!-- Tag = Klasse, -1 = eigene Farben -->
+                        <StackPanel x:Name="Designs" DockPanel.Dock="Right" Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource Tab}" GroupName="Design" Tag="-1" Content="{local:Text DesignOwn}" />
+                            <RadioButton Style="{StaticResource Tab}" GroupName="Design" Tag="0" Content="{local:Text Titan}" />
+                            <RadioButton Style="{StaticResource Tab}" GroupName="Design" Tag="1" Content="{local:Text Hunter}" />
+                            <RadioButton Style="{StaticResource Tab}" GroupName="Design" Tag="2" Content="{local:Text Warlock}" />
+                        </StackPanel>
+                        <TextBlock Text="{local:Text Colors}" FontSize="20" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <CheckBox x:Name="ClassColorsBox" Style="{StaticResource Toggle}" Content="{local:Text ClassColors}" ToolTip="{local:Text ClassColorsTip}" />
                     <local:ColorField x:Name="BackgroundColor" Label="{local:Text ColorBackground}" />
                     <local:ColorField x:Name="FrameColor" Label="{local:Text ColorFrame}" />
                     <local:ColorField x:Name="TextColor" Label="{local:Text ColorText}" />

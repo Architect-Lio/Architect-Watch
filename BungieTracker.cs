@@ -12,8 +12,13 @@ public record CurrentActivity(uint Hash, int Mode, DateTimeOffset Started);
 /// <summary>
 /// Was der Spieler gerade macht. Activity ist null, wenn er in keinem Raid oder Dungeon ist. Left ist dann der Beginn
 /// dessen, was er stattdessen macht, zum Beispiel Orbit. Party ist der Einsatztrupp.
+/// Known ist false, wenn Bungie gerade nichts über die Aktivität sagt. Das heißt nicht, dass sie zu Ende ist.
 /// </summary>
-public record PlayerStatus(CurrentActivity? Activity, DateTimeOffset? Left, List<PartyMember> Party);
+public record PlayerStatus(bool Known, CurrentActivity? Activity, DateTimeOffset? Left, List<PartyMember> Party)
+{
+    /// <summary>Klasse des zuletzt gespielten Charakters: 0 Titan, 1 Jäger, 2 Warlock. Null, wenn Bungie sie nicht nennt.</summary>
+    public int? Class { get; init; }
+}
 
 /// <summary>
 /// Ergebnis eines beendeten Runs. FromBeginning ist false, wenn an einem Checkpoint gestartet wurde, und null, wenn
@@ -80,14 +85,25 @@ public class BungieTracker(HttpClient http)
 
     // ---------- Aktuelle Aktivität und Bestzeit ----------
 
-    /// <summary>Null, wenn Bungie gerade nichts über die Aktivität sagt. Das heißt nicht, dass sie zu Ende ist.</summary>
-    public async Task<PlayerStatus?> GetCurrentAsync(string bungieName, string apiKey)
+    public async Task<PlayerStatus> GetCurrentAsync(string bungieName, string apiKey)
     {
         var (type, id) = await FindPlayer(bungieName, apiKey);
-        var profile = await Send(HttpMethod.Get, $"{type}/Profile/{id}/?components=204,1000", apiKey);
+        var profile = await Send(HttpMethod.Get, $"{type}/Profile/{id}/?components=200,204,1000", apiKey);
+        return Activity(profile) with { Class = LastClass(profile) };
+    }
+
+    private static int? LastClass(JsonElement profile)
+    {
+        if (!profile.TryGetProperty("characters", out var component) || !component.TryGetProperty("data", out var characters)) return null;
+        return characters.EnumerateObject().OrderByDescending(c => c.Value.GetProperty("dateLastPlayed").GetDateTimeOffset())
+            .Select(c => (int?)c.Value.GetProperty("classType").GetInt32()).FirstOrDefault(c => c is >= 0 and <= 2);
+    }
+
+    private static PlayerStatus Activity(JsonElement profile)
+    {
         if (!profile.TryGetProperty("characterActivities", out var component) ||
             !component.TryGetProperty("data", out var characters))
-            return null;
+            return new PlayerStatus(false, null, null, []);
 
         DateTimeOffset? left = null;
         foreach (var character in characters.EnumerateObject())
@@ -98,10 +114,10 @@ public class BungieTracker(HttpClient http)
             var started = character.Value.GetProperty("dateActivityStarted").GetDateTimeOffset();
             var mode = character.Value.TryGetProperty("currentActivityModeTypes", out var modes) && modes.ValueKind == JsonValueKind.Array
                 ? modes.EnumerateArray().Select(m => m.GetInt32()).FirstOrDefault(m => m is RaidMode or DungeonMode) : 0;
-            if (mode != 0) return new PlayerStatus(new CurrentActivity(hash, mode, started), null, Party(profile));
+            if (mode != 0) return new PlayerStatus(true, new CurrentActivity(hash, mode, started), null, Party(profile));
             if (left == null || started > left) left = started;
         }
-        return new PlayerStatus(null, left, []);
+        return new PlayerStatus(true, null, left, []);
     }
 
     private static List<PartyMember> Party(JsonElement profile)

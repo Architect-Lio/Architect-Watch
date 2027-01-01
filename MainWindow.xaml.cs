@@ -50,6 +50,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _dimUnload = new() { Interval = TimeSpan.FromMinutes(1) };
     private DateTime _dimMenuClosed;
     private int _loadoutKeys;
+    private int _class = -1;
     private RunWatcher? _watcher;
     private string _watchedName = "";
     private readonly Fireteam _fireteam;
@@ -63,6 +64,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _updateLoading;
     private Message? _updateError;
     private TrackerStats? _stats;
+    private OverlaySettings? _previewing; // was die offenen Einstellungen gerade zeigen
     private Message? _status;
     private Message? _lastError;
     private Message? _notice;
@@ -167,6 +169,7 @@ public partial class MainWindow : Window
         {
             _settings = OverlaySettings.Load();
             Texts.Use(_settings.Sprache);
+            if (_class < 0) _class = _settings.LetzteKlasse;
             ApplyLook(_settings);
             FontFamily = new FontFamily(_settings.Schriftart);
             if (!Autostart.Set(_settings.StartMitSpiel) && _settings.StartMitSpiel)
@@ -226,6 +229,8 @@ public partial class MainWindow : Window
 
     private void Activity_Seen(PlayerStatus status)
     {
+        if (status.Class is { } playerClass && playerClass != _class) ChangeClass(playerClass);
+        if (!status.Known) return;
         if (_settings.MitspielerAnzeigen) _ = _fireteam.UpdateAsync(status.Activity, status.Party);
         if (!_settings.TimerAutomatisch) return;
         var change = _timer.Follow(status.Activity, status.Left);
@@ -234,7 +239,25 @@ public partial class MainWindow : Window
         UpdateClock();
     }
 
-    private bool NeedsActivity => _settings.AktivitaetAnzeigen || _settings.MitspielerAnzeigen || _settings.TimerAutomatisch;
+    /// <summary>Die Klasse bleibt bekannt, auch wenn Bungie gerade nicht antwortet oder Architect neu startet.</summary>
+    private void ChangeClass(int playerClass)
+    {
+        _class = playerClass;
+        if (!_settings.KlassenFarben) return;
+        try
+        {
+            if (_previewing == null) ApplyLook(_settings);
+            OverlaySettings.Update(s => s.LetzteKlasse = playerClass);
+            _settings.LetzteKlasse = playerClass;
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or FormatException or IOException or UnauthorizedAccessException)
+        {
+            // Nur gemerkt für den nächsten Start. Ungültige Farben hat schon LoadSettings gemeldet.
+        }
+    }
+
+    private bool NeedsActivity => _settings.AktivitaetAnzeigen || _settings.MitspielerAnzeigen || _settings.TimerAutomatisch ||
+        _settings.KlassenFarben;
 
     private bool NeedsTracker => _settings.TrackerAnzeigen || BarShows("Heute");
 
@@ -249,6 +272,7 @@ public partial class MainWindow : Window
     /// <summary>Löst eine FormatException aus, wenn eine Farbe ungültig ist.</summary>
     private void ApplyLook(OverlaySettings settings)
     {
+        settings = settings.Dressed(_class);
         Look.Apply(settings, _bar);
         ClockText.Foreground = Look.Brush(settings.FarbeUhr);
         _bar.SetWarning(Look.Brush(settings.FarbeWarnung).Color, settings.PostWarnungPulsiert);
@@ -534,6 +558,7 @@ public partial class MainWindow : Window
         try
         {
             OverlaySettings.Update(menu.ApplyTo);
+            _previewing = null;
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
         {
@@ -549,6 +574,7 @@ public partial class MainWindow : Window
     /// <summary>Zeigt Sprache, Farben, Größe und Position, ohne sie zu speichern.</summary>
     private void Preview(OverlaySettings settings)
     {
+        _previewing = settings == _settings ? null : settings;
         Texts.Use(settings.Sprache);
         try
         {
