@@ -239,4 +239,8 @@
   <data name="ContentMissingOne" xml:space="preserve"><value>1 Gegenstand fehlt in deinem Inventar</value></data>
   <data name="ContentMissing" xml:space="preserve"><value>{0} Gegenstände fehlen in deinem Inventar</value></data>
   <data name="ContentUnknown" xml:space="preserve"><value>DIM kennt den Inhalt nicht.</value></data>
+  <data name="DimSaving" xml:space="preserve"><value>DIM sparsam laden</value></data>
+  <data name="DimSavingTip" xml:space="preserve"><value>Spart viel Arbeitsspeicher, auch wenn Loadout-Hotkeys vergeben sind. Dafür startet DIM erst beim Druck auf einen Hotkey, und das Loadout wechselt je nach PC erst bis zu eine halbe Minute später. Ohne Hotkeys spart Architect immer.</value></data>
+  <data name="DimStarts" xml:space="preserve"><value>DIM startet, das Loadout folgt gleich</value></data>
+  <data name="DimStartsHelp" xml:space="preserve"><value>DIM startet erst jetzt, das Loadout folgt in einigen Sekunden.</value></data>
 </root>

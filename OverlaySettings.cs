@@ -32,6 +32,7 @@ public class OverlaySettings
     public bool MitspielerAnzeigen { get; set; } = true; // Abschlüsse des Einsatztrupps im laufenden Raid oder Dungeon
     public bool ResetAnzeigen { get; set; } = true;
     public bool DimAnzeigen { get; set; } = true;
+    public bool DimSparsam { get; set; } = false; // DIM auch dann beenden, wenn Loadout-Hotkeys vergeben sind
 
     // Schmale Leiste für das Spiel. LeisteSeite: Links, Mitte oder Rechts
     public bool LeisteAnzeigen { get; set; } = true;

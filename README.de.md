@@ -47,6 +47,10 @@ Für das DIM-Fenster braucht es die Microsoft Edge WebView2 Runtime, die bei Win
 
 Auf einem deutschen Windows ist Architect deutsch, sonst englisch. In den Einstellungen unter „Overlay“ wählst du die Sprache auch selbst, ohne Neustart. Die Namen der Aktivitäten von Bungie richten sich danach. DIM hat eine eigene Einstellung für die Sprache.
 
+## Arbeitsspeicher
+
+Das Overlay selbst ist klein. DIM ist eine ganze Webseite in einem eigenen Browser und braucht viel mehr. Deshalb läuft es nur, solange du es benutzt oder Loadout-Hotkeys vergeben hast, damit Loadouts sofort wechseln. Für die Zahlen zu Poststelle, Tresor und Power startet Architect DIM etwa alle zehn Minuten kurz und beendet es wieder. Mit „DIM sparsam laden“ in den Einstellungen wird DIM auch trotz Hotkeys beendet. Das Loadout wechselt dann bis zu eine halbe Minute nach dem Tastendruck.
+
 ## Start mit Destiny 2
 
 In den Einstellungen unter „Start & Updates“ kannst du Architect zusammen mit Destiny 2 starten und auch wieder schließen lassen. Zum Starten läuft nach der Windows-Anmeldung ein kleiner Teil von Architect unsichtbar mit. Er schaut nur in der Prozessliste nach, ob das Spiel läuft. Schalte die Funktion aus, bevor du den Ordner löschst, dann verschwindet auch der Autostart-Eintrag.

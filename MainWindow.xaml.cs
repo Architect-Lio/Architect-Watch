@@ -40,6 +40,14 @@ public partial class MainWindow : Window
     private OverlaySettings _settings = new();
     private readonly BarWindow _bar;
     private DimWindow? _dim;
+    private DimState? _dimState; // bleibt bekannt, wenn DIM wieder beendet ist
+    private DateTime _dimStateTime;
+    private bool _dimBusy; // startet gerade im Hintergrund oder holt Zahlen
+    private bool _editingLoadouts;
+    private DateTime _lastEquip;
+    private DateTime _nextDimCheck;
+    private LoadoutHotkey? _waitingHotkey;
+    private readonly DispatcherTimer _dimUnload = new() { Interval = TimeSpan.FromMinutes(1) };
     private DateTime _dimMenuClosed;
     private int _loadoutKeys;
     private RunWatcher? _watcher;
@@ -78,7 +86,14 @@ public partial class MainWindow : Window
         _trackerTimer.Tick += async (_, _) => await RefreshTracker();
         _dimTimer.Tick += async (_, _) =>
         {
-            if (NeedsDimInfos && _dim is { Connected: true }) await _dim.RefreshAsync();
+            if (!NeedsDimInfos) return;
+            if (_dim is { Connected: true }) await _dim.RefreshAsync();
+            else if (DateTime.UtcNow >= _nextDimCheck) StartDimInBackground();
+        };
+        _dimUnload.Tick += (_, _) =>
+        {
+            _dimUnload.Stop();
+            if (!NeedsDimRunning) UnloadDim();
         };
         _activityTimer.Tick += async (_, _) => await PollActivity();
         _gameTimer.Tick += (_, _) => CloseWithGame();
@@ -571,7 +586,37 @@ public partial class MainWindow : Window
         menu.Show();
     }
 
-    private DimWindow Dim => _dim ??= new DimWindow { KeepInFront = _settings.Angepinnt };
+    private DimWindow Dim => _dim ??= CreateDim();
+
+    private DimWindow CreateDim()
+    {
+        var dim = new DimWindow { KeepInFront = _settings.Angepinnt };
+        dim.Reported += state => (_dimState, _dimStateTime) = (state, DateTime.UtcNow);
+        dim.IsVisibleChanged += (_, _) => UnloadDimLater();
+        return dim;
+    }
+
+    /// <summary>
+    /// DIM ist ein ganzer Browser und braucht mit Abstand am meisten Speicher. Dauernd läuft es nur für die Hotkeys mit,
+    /// damit ein Loadout sofort wechselt. Für die Zahlen in der Leiste wird es alle paar Minuten kurz gestartet.
+    /// </summary>
+    private bool NeedsDimRunning => _dimBusy || _editingLoadouts || _dim is { InUse: true } || KeepsDimForHotkeys ||
+        DateTime.UtcNow - _lastEquip < TimeSpan.FromSeconds(50); // erst das Loadout fertig wechseln lassen
+
+    private bool KeepsDimForHotkeys => _settings is { DimAnzeigen: true, DimSparsam: false, LoadoutHotkeys.Count: > 0 };
+
+    /// <summary>Beendet DIM in einer Minute, falls es dann niemand mehr braucht.</summary>
+    private void UnloadDimLater()
+    {
+        _dimUnload.Stop();
+        if (_dim != null) _dimUnload.Start();
+    }
+
+    private void UnloadDim()
+    {
+        _dim?.Unload();
+        _dim = null;
+    }
 
     private async void OpenDimPage(string page)
     {
@@ -585,18 +630,53 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>DIM läuft unsichtbar mit, wenn Hotkeys oder Infos in der Leiste es brauchen.</summary>
+    /// <summary>
+    /// Startet DIM unsichtbar, wenn Hotkeys oder Infos in der Leiste es brauchen. Nur für die Infos wird es gleich wieder
+    /// beendet, sobald es die Zahlen gemeldet hat.
+    /// </summary>
     private async void StartDimInBackground()
     {
-        if (!_settings.DimAnzeigen || (_settings.LoadoutHotkeys.Count == 0 && !NeedsDimInfos)) return;
+        if (!_settings.DimAnzeigen)
+        {
+            if (!_dimBusy) UnloadDim();
+            return;
+        }
+        if (_dimBusy) return;
+        var checkInfos = NeedsDimInfos && (_dimState == null || DateTime.UtcNow >= _nextDimCheck);
+        if (!KeepsDimForHotkeys && _waitingHotkey == null && !checkInfos)
+        {
+            UnloadDimLater();
+            return;
+        }
+
+        _dimBusy = true;
+        var loaded = false;
         try
         {
             await Dim.StartHiddenAsync();
+            for (var i = 0; i < 120 && !Dim.Connected; i++) await Task.Delay(500);
+            loaded = Dim.Connected;
+            if (loaded)
+            {
+                // DIM meldet zuerst den Stand vom letzten Mal und gleich danach den neuen.
+                await Dim.RefreshAsync();
+                await Task.Delay(TimeSpan.FromSeconds(4));
+            }
+            if (_waitingHotkey is { } waiting && loaded) Equip(Dim, waiting);
         }
         catch (Exception ex)
         {
             SetStatus("DimStartFailed", ex);
         }
+        finally
+        {
+            _waitingHotkey = null;
+            _dimBusy = false;
+            // Ohne Anmeldung bei DIM lohnt ein baldiger neuer Versuch nicht.
+            _nextDimCheck = DateTime.UtcNow + (loaded ? TimeSpan.FromMinutes(9) : TimeSpan.FromMinutes(29));
+        }
+        if (NeedsDimRunning) UnloadDimLater();
+        else UnloadDim();
     }
 
     private void EditLoadoutHotkeys()
@@ -604,7 +684,10 @@ public partial class MainWindow : Window
         UnregisterHotkeys(); // sonst löst das Drücken einer vergebenen Taste das Loadout aus
         var window = new LoadoutWindow(Dim, _settings);
         window.HotkeysChanged += SaveLoadoutHotkeys;
+        _editingLoadouts = true;
         window.ShowDialog();
+        _editingLoadouts = false;
+        UnloadDimLater();
         RegisterHotkeys();
     }
 
@@ -624,14 +707,23 @@ public partial class MainWindow : Window
 
     private void EquipLoadout(LoadoutHotkey hotkey)
     {
-        if (_dim is not { Connected: true })
+        if (_dim is not { Connected: true } dim || _dimBusy && _settings.DimSparsam)
         {
-            SetStatus("DimNotReadyHelp");
-            ShowNotice(new Message("DimNotReady"));
+            // Sparsam geladen wird DIM erst jetzt gestartet und rüstet das zuletzt gewählte Loadout aus, sobald es bereit ist.
+            if (_settings.DimSparsam) _waitingHotkey = hotkey;
+            SetStatus(_settings.DimSparsam ? "DimStartsHelp" : "DimNotReadyHelp");
+            ShowNotice(new Message(_settings.DimSparsam ? "DimStarts" : "DimNotReady"));
             StartDimInBackground();
             return;
         }
-        _dim.Equip(hotkey.Loadout, hotkey.Charakter);
+        Equip(dim, hotkey);
+    }
+
+    private void Equip(DimWindow dim, LoadoutHotkey hotkey)
+    {
+        dim.Equip(hotkey.Loadout, hotkey.Charakter);
+        _lastEquip = DateTime.UtcNow;
+        UnloadDimLater();
         SetStatus("LoadoutSentAt", hotkey.Name, DateTime.Now);
         ShowNotice(new Message("LoadoutSent", hotkey.Name));
     }
@@ -816,11 +908,11 @@ public partial class MainWindow : Window
             infos.Add(BarSymbols.Raid(_stats.RaidsToday.ToString()));
             infos.Add(BarSymbols.Dungeon(_stats.DungeonsToday.ToString()));
         }
-        if (_settings.DimAnzeigen && _dim?.State is { } dim)
+        if (_settings.DimAnzeigen && _dimState is { } dim)
         {
-            // Alte Zahlen lösen keine Warnung aus. DIM meldet sich sonst alle fünf Minuten.
+            // Alte Zahlen lösen keine Warnung aus. DIM meldet sich sonst alle fünf bis zehn Minuten.
             var full = _settings.PostWarnung && dim.Postmaster >= _settings.PostWarnungAb &&
-                _dim.Connected && DateTime.UtcNow - _dim.StateTime < TimeSpan.FromMinutes(15);
+                DateTime.UtcNow - _dimStateTime < TimeSpan.FromMinutes(15);
             if ((BarShows("Post") || full) && dim.Postmaster != null)
                 infos.Add(new(BarSymbols.Post, $"{dim.Postmaster}/21", Alarm: full));
             if (BarShows("Tresor") && dim.Vault != null) infos.Add(new(BarSymbols.Vault, dim.Vault.ToString()!));

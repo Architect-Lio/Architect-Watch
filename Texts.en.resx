@@ -239,4 +239,8 @@
   <data name="ContentMissingOne" xml:space="preserve"><value>1 item is missing from your inventory</value></data>
   <data name="ContentMissing" xml:space="preserve"><value>{0} items are missing from your inventory</value></data>
   <data name="ContentUnknown" xml:space="preserve"><value>DIM does not know the contents.</value></data>
+  <data name="DimSaving" xml:space="preserve"><value>Load DIM only when needed</value></data>
+  <data name="DimSavingTip" xml:space="preserve"><value>Saves a lot of memory even when loadout hotkeys are set. In return DIM only starts when you press a hotkey, and the loadout changes up to half a minute later, depending on your PC. Without hotkeys Architect always saves memory.</value></data>
+  <data name="DimStarts" xml:space="preserve"><value>DIM is starting, the loadout follows shortly</value></data>
+  <data name="DimStartsHelp" xml:space="preserve"><value>DIM is only starting now, the loadout follows in a few seconds.</value></data>
 </root>

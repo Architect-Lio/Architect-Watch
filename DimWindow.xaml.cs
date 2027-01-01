@@ -136,9 +136,16 @@ public partial class DimWindow : Window
 
     private Task? _init;
     private bool _openedByUser;
+    private bool _unloaded;
     private TaskCompletionSource<List<DimLoadout>>? _loadoutRequest;
     private TaskCompletionSource? _stateRequest;
     private TaskCompletionSource<Dictionary<string, DimDetails>>? _detailsRequest;
+
+    /// <summary>DIM hat neue Zahlen gemeldet.</summary>
+    public event Action<DimState>? Reported;
+
+    /// <summary>True, solange der Benutzer das Fenster offen oder minimiert hat.</summary>
+    public bool InUse => _openedByUser && IsVisible;
 
     /// <summary>True, sobald DIM geladen und angemeldet ist.</summary>
     public bool Connected { get; private set; }
@@ -146,11 +153,6 @@ public partial class DimWindow : Window
     /// <summary>Klasse des zuletzt gespielten Charakters: 0 Titan, 1 Jäger, 2 Warlock.</summary>
     public int? CurrentClass { get; private set; }
 
-    /// <summary>Null, solange DIM noch nichts gemeldet hat.</summary>
-    public DimState? State { get; private set; }
-
-    /// <summary>Wann DIM zuletzt etwas gemeldet hat.</summary>
-    public DateTime StateTime { get; private set; }
 
     /// <summary>True, wenn DIM in der App schon einmal benutzt wurde.</summary>
     public static bool WasUsed => Directory.Exists(DataFolder);
@@ -164,12 +166,30 @@ public partial class DimWindow : Window
         Activated += (_, _) => Topmost = KeepInFront;
         // Erst wenn feststeht, welches Fenster jetzt vorne ist
         Deactivated += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Background, StepBack);
-        // Nur verstecken: DIM muss für die Hotkeys weiterlaufen.
+        // Nur verstecken. Ob DIM noch gebraucht wird, entscheidet das Overlay.
         Closing += (_, e) =>
         {
+            if (_unloaded) return;
             e.Cancel = true;
             Hide();
         };
+        IsVisibleChanged += (_, _) => SaveMemory();
+    }
+
+    /// <summary>Beendet DIM mit allen Browser-Prozessen. Das Fenster ist danach nicht mehr benutzbar.</summary>
+    public void Unload()
+    {
+        _unloaded = true;
+        Connected = false;
+        Browser.Dispose();
+        Close();
+    }
+
+    /// <summary>Unsichtbar soll der Browser mit weniger Speicher auskommen. Loadouts ausrüsten geht dabei weiter.</summary>
+    private void SaveMemory()
+    {
+        if (!_unloaded && Browser.CoreWebView2 is { } browser)
+            browser.MemoryUsageTargetLevel = InUse ? CoreWebView2MemoryUsageTargetLevel.Normal : CoreWebView2MemoryUsageTargetLevel.Low;
     }
 
     /// <summary>Lässt andere Programme, vor allem das Spiel, wieder vor DIM.</summary>
@@ -273,8 +293,10 @@ public partial class DimWindow : Window
     public void Equip(string loadout, string character) =>
         Send(new { action = "equipLoadout", loadout, character });
 
-    private void Send(object message) =>
-        Browser.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(message));
+    private void Send(object message)
+    {
+        if (!_unloaded) Browser.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(message));
+    }
 
     private async Task Initialize()
     {
@@ -294,6 +316,7 @@ public partial class DimWindow : Window
     {
         var environment = await CoreWebView2Environment.CreateAsync(null, DataFolder);
         await Browser.EnsureCoreWebView2Async(environment);
+        SaveMemory();
         Browser.CoreWebView2.NavigationStarting += (_, _) => Connected = false;
         // Adresse zeigen, damit man vor dem Anmelden sieht, auf welcher Seite man ist.
         Browser.CoreWebView2.SourceChanged += (_, _) =>
@@ -327,11 +350,10 @@ public partial class DimWindow : Window
             {
                 if (data.TryGetProperty("character", out var character))
                     CurrentClass = character.GetProperty("class").GetInt32();
-                StateTime = DateTime.UtcNow;
-                State = new DimState(
+                Reported?.Invoke(new DimState(
                     data.TryGetProperty("postmaster", out var post) ? post.GetProperty("total").GetInt32() : null,
                     data.TryGetProperty("vault", out var vault) ? vault.GetProperty("vault").GetInt32() : null,
-                    data.TryGetProperty("maxPower", out var power) ? power.GetProperty("total").GetString() : null);
+                    data.TryGetProperty("maxPower", out var power) ? power.GetProperty("total").GetString() : null));
             }
             _stateRequest?.TrySetResult();
         }

@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Architect;
@@ -26,6 +28,9 @@ public partial class App : Application
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        // Für ein Fenster, das sich einmal je Sekunde ändert, lohnt die Grafikkarte nicht: Ihr Treiber belegt mehr
+        // Speicher als der ganze Rest der App. DIM zeichnet in eigenen Prozessen und ist davon nicht betroffen.
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         if (e.Args is [Updater.InstallArgument, var target, var oldProcess] && int.TryParse(oldProcess, out var id))
         {
             Updater.Install(target, id, _instance);

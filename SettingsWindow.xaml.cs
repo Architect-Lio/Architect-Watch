@@ -106,6 +106,7 @@ public partial class SettingsWindow : Window
                 TrackerBox.IsChecked = settings.TrackerAnzeigen;
                 ResetBox.IsChecked = settings.ResetAnzeigen;
                 DimBox.IsChecked = settings.DimAnzeigen;
+                DimSavingBox.IsChecked = settings.DimSparsam;
                 ClicksBox.IsChecked = settings.KlicksDurchlassen;
 
                 break;
@@ -169,6 +170,7 @@ public partial class SettingsWindow : Window
         settings.TrackerAnzeigen = TrackerBox.IsChecked == true;
         settings.ResetAnzeigen = ResetBox.IsChecked == true;
         settings.DimAnzeigen = DimBox.IsChecked == true;
+        settings.DimSparsam = DimSavingBox.IsChecked == true;
         settings.KlicksDurchlassen = ClicksBox.IsChecked == true;
 
         settings.LeisteAnzeigen = BarBox.IsChecked == true;

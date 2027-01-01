@@ -67,6 +67,7 @@
                     <CheckBox x:Name="TrackerBox" Style="{StaticResource Toggle}" Content="{local:Text ShowTracker}" />
                     <CheckBox x:Name="ResetBox" Style="{StaticResource Toggle}" Content="{local:Text ShowReset}" />
                     <CheckBox x:Name="DimBox" Style="{StaticResource Toggle}" Content="{local:Text ShowDim}" />
+                    <CheckBox x:Name="DimSavingBox" Style="{StaticResource Toggle}" Content="{local:Text DimSaving}" ToolTip="{local:Text DimSavingTip}" />
                     <CheckBox x:Name="ClicksBox" Style="{StaticResource Toggle}" />
                 </StackPanel>
             </Border>
