@@ -19,6 +19,8 @@ public partial class SettingsWindow : Window
     private readonly MediaPlayer _player = new();
     private bool _loading;
     private OverlaySettings _colors; // alle Farben samt Designs der Klassen, so wie sie gerade bearbeitet sind
+    private OverlaySettings _infos; // die Infos der Leiste je Profil, so wie sie gerade bearbeitet sind
+    private PlayMode _profile = PlayMode.Run;
     private int _design = -1;
     private bool _designTouched;
 
@@ -33,6 +35,7 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         _original = settings;
         _colors = settings.Clone();
+        _infos = settings.Clone();
         NameBox.Text = settings.BungieName;
         foreach (var info in Infos) AddSymbols(info);
         for (var tab = TabOverlay; tab <= TabStart; tab++) Fill(tab, settings);
@@ -44,6 +47,16 @@ public partial class SettingsWindow : Window
         foreach (var language in Languages.Children.Cast<RadioButton>()) language.Checked += (_, _) => ShowPreview();
         foreach (var color in Colors) color.Changed += () => { _designTouched = true; ShowPreview(); };
         foreach (var design in DesignTabs) design.Checked += (sender, _) => SelectDesign(int.Parse((string)((RadioButton)sender).Tag));
+        foreach (var info in Infos) info.Click += (_, _) => ShowPreview();
+        foreach (var profile in ProfileTabs)
+            profile.Checked += (sender, _) => SelectProfile(Enum.Parse<PlayMode>((string)((RadioButton)sender).Tag));
+        ProfilesBox.Click += (_, _) =>
+        {
+            ReadInfos();
+            _infos.LeisteProfile = ProfilesBox.IsChecked == true;
+            FillInfos();
+            ShowPreview();
+        };
         ClassColorsBox.Click += (_, _) =>
         {
             ShowDesigns();
@@ -80,6 +93,7 @@ public partial class SettingsWindow : Window
     }
 
     private IEnumerable<RadioButton> Sides => BarSides.Children.Cast<RadioButton>();
+    private IEnumerable<RadioButton> ProfileTabs => Profiles.Children.Cast<RadioButton>();
     private IEnumerable<RadioButton> DesignTabs => Designs.Children.Cast<RadioButton>();
     private IEnumerable<ToggleButton> Infos => BarInfos.Children.Cast<ToggleButton>();
     private IEnumerable<HotkeyField> HotkeyFields => Keys.Children.OfType<HotkeyField>();
@@ -95,6 +109,7 @@ public partial class SettingsWindow : Window
     {
         for (var tab = 0; tab < Pages.Children.Count; tab++)
             Pages.Children[tab].Visibility = Tabs.Children[tab] == sender ? Visibility.Visible : Visibility.Hidden;
+        ShowPreview(); // die Leiste zeigt im eigenen Reiter das gewählte Profil
     }
 
     private void Reset_Click(object sender, RoutedEventArgs e)
@@ -134,7 +149,9 @@ public partial class SettingsWindow : Window
                 foreach (var side in Sides) side.IsChecked = (string)side.Tag == settings.LeisteSeite;
                 OffsetXBox.Text = settings.LeisteVersatzX.ToString();
                 OffsetYBox.Text = settings.LeisteVersatzY.ToString();
-                foreach (var info in Infos) info.IsChecked = settings.LeisteInfos.Contains((string)info.Tag);
+                CopyInfos(settings, _infos);
+                ProfilesBox.IsChecked = settings.LeisteProfile;
+                FillInfos();
                 PostBox.IsChecked = settings.PostWarnung;
                 PostLimitBox.Text = settings.PostWarnungAb.ToString();
                 PulseBox.IsChecked = settings.PostWarnungPulsiert;
@@ -191,7 +208,8 @@ public partial class SettingsWindow : Window
         settings.LeisteSeite = (string?)Sides.FirstOrDefault(s => s.IsChecked == true)?.Tag ?? "Mitte";
         settings.LeisteVersatzX = Offset(OffsetXBox);
         settings.LeisteVersatzY = Offset(OffsetYBox);
-        settings.LeisteInfos = Infos.Where(i => i.IsChecked == true).Select(i => (string)i.Tag).ToList();
+        ReadInfos();
+        CopyInfos(_infos, settings);
 
         settings.PostWarnung = PostBox.IsChecked == true;
         if (int.TryParse(PostLimitBox.Text, out var limit)) settings.PostWarnungAb = Math.Clamp(limit, 1, 21);
@@ -229,6 +247,7 @@ public partial class SettingsWindow : Window
         var preview = _original.Clone();
         ApplyTo(preview);
         if (_designTouched) preview.PreviewDesign = _design;
+        if (SelectedTab == TabBar) preview.PreviewMode = _profile; // sonst zeigt die Leiste, was gerade gilt
         Preview?.Invoke(preview);
     }
 
@@ -250,6 +269,46 @@ public partial class SettingsWindow : Window
         row.Children.Add(label);
         info.Content = row;
         info.SetBinding(AutomationProperties.NameProperty, name);
+    }
+
+    /// <summary>Die Auswahl der Profile erscheint nur, wenn sie an sind. Sonst gilt eine Auswahl für alles.</summary>
+    private void FillInfos()
+    {
+        Profiles.Visibility = _infos.LeisteProfile ? Visibility.Visible : Visibility.Hidden;
+        foreach (var profile in ProfileTabs) profile.IsChecked = (string)profile.Tag == _profile.ToString();
+        foreach (var info in Infos)
+        {
+            var always = _infos.LeisteProfile && (string)info.Tag == "Loadout"; // kommt mit Profilen immer
+            info.IsChecked = always || _infos.Infos(_profile).Contains((string)info.Tag);
+            info.IsEnabled = !always;
+        }
+    }
+
+    private void SelectProfile(PlayMode profile)
+    {
+        if (profile == _profile) return;
+        ReadInfos();
+        _profile = profile;
+        FillInfos();
+        ShowPreview();
+    }
+
+    private void ReadInfos()
+    {
+        var chosen = Infos.Where(i => i.IsChecked == true && i.IsEnabled).Select(i => (string)i.Tag).ToList();
+        if (!_infos.LeisteProfile) _infos.LeisteInfos = chosen;
+        else if (_profile == PlayMode.Run) _infos.LeisteInfosRaid = chosen;
+        else if (_profile == PlayMode.Orbit) _infos.LeisteInfosOrbit = chosen;
+        else _infos.LeisteInfosSonst = chosen;
+    }
+
+    private static void CopyInfos(OverlaySettings from, OverlaySettings to)
+    {
+        to.LeisteProfile = from.LeisteProfile;
+        to.LeisteInfos = [.. from.LeisteInfos];
+        to.LeisteInfosRaid = [.. from.LeisteInfosRaid];
+        to.LeisteInfosOrbit = [.. from.LeisteInfosOrbit];
+        to.LeisteInfosSonst = [.. from.LeisteInfosSonst];
     }
 
     /// <summary>Leere oder ungültige Eingaben zählen als 0. Gespeichert werden nur leere oder gültige.</summary>

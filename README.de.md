@@ -21,6 +21,7 @@ Die Bilder zeigen die App mit Beispieldaten.
 - **Automatischer Timer:** startet, wenn ein Raid oder Dungeon beginnt, und stoppt am Ende. Bungie meldet das verzögert, deshalb holt der Timer den echten Beginn nach und übernimmt am Ende die genaue Dauer aus dem Ergebnis. Bedienst du ihn selbst, bleibt er bis zur nächsten Aktivität bei dir.
 - **Mitspieler:** Im laufenden Raid oder Dungeon steht dort, wie oft jeder im Einsatztrupp ihn schon geschafft hat, alle Schwierigkeitsgrade zusammen. Wer seine Daten bei Bungie verbirgt, erscheint als „privat“. Namen werden nicht gespeichert.
 - **Ingame-Leiste:** schmale Leiste am Bildschirmrand mit Timer, Aktivität und weiteren Infos, als Symbole mit Werten. Was sie bedeuten, steht in den Einstellungen. Mausklicks gehen hindurch. Wird die Poststelle voll, färbt sich ihr Symbol und pulsiert (braucht DIM).
+  Auf Wunsch zeigt sie im Raid andere Infos als im Orbit und in übrigen Aktivitäten.
 - **DIM:** Destiny Item Manager in einem eigenen Fenster und Hotkeys zum Ausrüsten von Loadouts. Das Wechseln geht nur im Orbit oder in sozialen Bereichen wie dem Turm, in Aktivitäten lässt Bungie es nicht zu.
 - **Klassen-Designs:** Die Farben können mit deiner Klasse wechseln: Titan, Jäger oder Warlock. Jedes Design lässt sich anpassen, und deine eigenen Farben bleiben gespeichert.
 - **Dein Aussehen:** Die Größe von Overlay und Leiste (75 bis 200 %), Farben, Tasten und Sounds stellst du selbst ein. Größe und Farben siehst du dabei sofort.

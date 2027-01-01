@@ -59,6 +59,12 @@ public class OverlaySettings
     // Zusätzliche Infos: Uhr, Heute, Reset, Post, Tresor, Power, Loadout
     public List<string> LeisteInfos { get; set; } = ["Uhr", "Heute", "Loadout"];
 
+    // true = je nach Aktivität andere Infos statt LeisteInfos
+    public bool LeisteProfile { get; set; } = false;
+    public List<string> LeisteInfosRaid { get; set; } = ["Uhr"]; // Raid und Dungeon
+    public List<string> LeisteInfosOrbit { get; set; } = ["Uhr", "Heute", "Reset", "Post", "Tresor"]; // auch soziale Bereiche
+    public List<string> LeisteInfosSonst { get; set; } = ["Uhr", "Heute"];
+
     // Größe in Prozent, 75 bis 200
     public int OverlayGroesse { get; set; } = 100;
     public int LeisteGroesse { get; set; } = 100;
@@ -132,6 +138,18 @@ public class OverlaySettings
 
     [JsonIgnore]
     public string BarColor => FarbeLeiste.Length > 0 ? FarbeLeiste : FarbeHintergrund;
+
+    /// <summary>Nur für die Vorschau: die Infos für diese Aktivität zeigen. Null = wie im Betrieb.</summary>
+    [JsonIgnore]
+    public PlayMode? PreviewMode { get; set; }
+
+    /// <summary>Die Infos der Leiste für das, was der Spieler gerade macht.</summary>
+    public List<string> Infos(PlayMode mode) => !LeisteProfile ? LeisteInfos
+        : mode switch { PlayMode.Run => LeisteInfosRaid, PlayMode.Orbit => LeisteInfosOrbit, _ => LeisteInfosSonst };
+
+    /// <summary>True, wenn die Info irgendwann gezeigt wird.</summary>
+    public bool WantsInfo(string info) => !LeisteProfile ? LeisteInfos.Contains(info)
+        : LeisteInfosRaid.Contains(info) || LeisteInfosOrbit.Contains(info) || LeisteInfosSonst.Contains(info);
 
     /// <summary>Nur für die Vorschau: dieses Design zeigen, -1 = eigene Farben. Null = wie im Betrieb.</summary>
     [JsonIgnore]

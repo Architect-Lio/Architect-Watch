@@ -51,6 +51,7 @@ public partial class MainWindow : Window
     private DateTime _dimMenuClosed;
     private int _loadoutKeys;
     private int _class = -1;
+    private PlayMode _mode = PlayMode.Orbit;
     private RunWatcher? _watcher;
     private string _watchedName = "";
     private readonly Fireteam _fireteam;
@@ -231,6 +232,7 @@ public partial class MainWindow : Window
     {
         if (status.Class is { } playerClass && playerClass != _class) ChangeClass(playerClass);
         if (!status.Known) return;
+        _mode = status.Mode;
         if (_settings.MitspielerAnzeigen) _ = _fireteam.UpdateAsync(status.Activity, status.Party);
         if (!_settings.TimerAutomatisch) return;
         var change = _timer.Follow(status.Activity, status.Left);
@@ -257,15 +259,19 @@ public partial class MainWindow : Window
     }
 
     private bool NeedsActivity => _settings.AktivitaetAnzeigen || _settings.MitspielerAnzeigen || _settings.TimerAutomatisch ||
-        _settings.KlassenFarben;
+        _settings.KlassenFarben || _settings is { LeisteAnzeigen: true, LeisteProfile: true };
 
-    private bool NeedsTracker => _settings.TrackerAnzeigen || BarShows("Heute");
+    private bool NeedsTracker => _settings.TrackerAnzeigen || BarWants("Heute");
 
     // Nur für die Warnung startet DIM nicht von selbst, wenn man es noch nie geöffnet hat.
-    private bool NeedsDimInfos => _settings.DimAnzeigen && (BarShows("Post") || BarShows("Tresor") || BarShows("Power") ||
+    private bool NeedsDimInfos => _settings.DimAnzeigen && (BarWants("Post") || BarWants("Tresor") || BarWants("Power") ||
         _settings.LeisteAnzeigen && _settings.PostWarnung && DimWindow.WasUsed);
 
-    private bool BarShows(string info) => _settings.LeisteAnzeigen && _settings.LeisteInfos.Contains(info);
+    /// <summary>Gehört die Info zu dem, was der Spieler gerade macht, oder zur Vorschau der Einstellungen?</summary>
+    private bool BarShows(string info) =>
+        _settings.LeisteAnzeigen && (_previewing ?? _settings).Infos(_previewing?.PreviewMode ?? _mode).Contains(info);
+
+    private bool BarWants(string info) => _settings.LeisteAnzeigen && _settings.WantsInfo(info);
 
     private static Visibility Visible(bool show) => show ? Visibility.Visible : Visibility.Collapsed;
 
@@ -932,20 +938,22 @@ public partial class MainWindow : Window
     private List<BarInfo> BarInfos()
     {
         var infos = _settings.AktivitaetAnzeigen && _watcher != null ? _watcher.BarInfos(DateTimeOffset.Now) : [];
-        if (BarShows("Heute") && _stats != null)
+        // Noch unbekannte Werte stehen nur in der Vorschau da, damit man sieht, was man ausgewählt hat.
+        var unknown = _previewing != null ? "–" : null;
+        if (BarShows("Heute") && (_stats?.RaidsToday.ToString() ?? unknown) is { } raids)
         {
-            infos.Add(BarSymbols.Raid(_stats.RaidsToday.ToString()));
-            infos.Add(BarSymbols.Dungeon(_stats.DungeonsToday.ToString()));
+            infos.Add(BarSymbols.Raid(raids));
+            infos.Add(BarSymbols.Dungeon(_stats?.DungeonsToday.ToString() ?? raids));
         }
-        if (_settings.DimAnzeigen && _dimState is { } dim)
+        if (_settings.DimAnzeigen)
         {
             // Alte Zahlen lösen keine Warnung aus. DIM meldet sich sonst alle fünf bis zehn Minuten.
-            var full = _settings.PostWarnung && dim.Postmaster >= _settings.PostWarnungAb &&
+            var full = _settings.PostWarnung && _dimState?.Postmaster >= _settings.PostWarnungAb &&
                 DateTime.UtcNow - _dimStateTime < TimeSpan.FromMinutes(15);
-            if ((BarShows("Post") || full) && dim.Postmaster != null)
-                infos.Add(new(BarSymbols.Post, $"{dim.Postmaster}/21", Alarm: full));
-            if (BarShows("Tresor") && dim.Vault != null) infos.Add(new(BarSymbols.Vault, dim.Vault.ToString()!));
-            if (BarShows("Power") && dim.Power != null) infos.Add(new(BarSymbols.Power, dim.Power));
+            if ((BarShows("Post") || full) && (_dimState?.Postmaster?.ToString() ?? unknown) is { } post)
+                infos.Add(new(BarSymbols.Post, $"{post}/21", Alarm: full));
+            if (BarShows("Tresor") && (_dimState?.Vault?.ToString() ?? unknown) is { } vault) infos.Add(new(BarSymbols.Vault, vault));
+            if (BarShows("Power") && (_dimState?.Power ?? unknown) is { } power) infos.Add(new(BarSymbols.Power, power));
         }
         if (BarShows("Reset"))
         {
@@ -953,7 +961,8 @@ public partial class MainWindow : Window
             infos.Add(new(BarSymbols.Reset, Texts.Get("CountdownShort", left.Days, left.Hours, left.Minutes)));
         }
         if (BarShows("Uhr")) infos.Add(new(BarSymbols.Clock, Texts.Time(DateTime.Now, seconds: false) + Texts.HalfOfDay(DateTime.Now)));
-        if (BarShows("Loadout") && _notice != null && DateTime.Now < _noticeUntil) infos.Add(new(BarSymbols.Notice, _notice.ToString()));
+        // Mit Profilen kommt die Meldung immer, sie ist die Antwort auf einen Tastendruck.
+        if ((BarShows("Loadout") || _settings is { LeisteAnzeigen: true, LeisteProfile: true }) && _notice != null && DateTime.Now < _noticeUntil) infos.Add(new(BarSymbols.Notice, _notice.ToString()));
         return infos;
     }
 

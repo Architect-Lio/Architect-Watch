@@ -253,4 +253,9 @@
   <data name="DesignOwn" xml:space="preserve"><value>Own</value></data>
   <data name="ClassColors" xml:space="preserve"><value>Colors change with your class</value></data>
   <data name="ClassColorsTip" xml:space="preserve"><value>Background, border, text, clock and bar follow the class you played last. Bungie reports a change with some delay. Your own colors stay saved.</value></data>
+  <data name="Profiles" xml:space="preserve"><value>Info changes with your activity</value></data>
+  <data name="ProfilesTip" xml:space="preserve"><value>In a raid the bar shows different info than in orbit. Bungie reports a change with a delay, often after 30 to 60 seconds. Timer, current run, loadout message and the postmaster warning always appear.</value></data>
+  <data name="ProfileRun" xml:space="preserve"><value>Raid and dungeon</value></data>
+  <data name="ProfileOrbit" xml:space="preserve"><value>Orbit and Tower</value></data>
+  <data name="ProfileOther" xml:space="preserve"><value>Other</value></data>
 </root>

@@ -29,7 +29,7 @@ public class RunWatcher(BungieTracker tracker, string bungieName, string apiKey)
     {
         var status = await tracker.GetCurrentAsync(bungieName, apiKey);
         // Bungie meldet manchmal noch kurz einen Run, dessen Ergebnis schon da ist.
-        if (status.Activity != null && status.Activity == _over) status = status with { Activity = null };
+        if (status.Activity != null && status.Activity == _over) status = status with { Activity = null, Mode = PlayMode.Orbit };
         Seen?.Invoke(status);
         if (!status.Known && _current != null) return false; // weiß Bungie gerade nicht, also läuft der Run weiter
 

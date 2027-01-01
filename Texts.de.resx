@@ -253,4 +253,9 @@
   <data name="DesignOwn" xml:space="preserve"><value>Eigene</value></data>
   <data name="ClassColors" xml:space="preserve"><value>Farben wechseln mit der Klasse</value></data>
   <data name="ClassColorsTip" xml:space="preserve"><value>Hintergrund, Rahmen, Schrift, Uhr und Leiste richten sich nach der Klasse, die du zuletzt gespielt hast. Bungie meldet einen Wechsel mit etwas Verzögerung. Deine eigenen Farben bleiben gespeichert.</value></data>
+  <data name="Profiles" xml:space="preserve"><value>Infos wechseln je nach Aktivität</value></data>
+  <data name="ProfilesTip" xml:space="preserve"><value>Die Leiste zeigt im Raid andere Infos als im Orbit. Bungie meldet einen Wechsel mit Verzögerung, oft nach 30 bis 60 Sekunden. Timer, laufender Run, Loadout-Meldung und die Warnung der Poststelle kommen immer.</value></data>
+  <data name="ProfileRun" xml:space="preserve"><value>Raid und Dungeon</value></data>
+  <data name="ProfileOrbit" xml:space="preserve"><value>Orbit und Turm</value></data>
+  <data name="ProfileOther" xml:space="preserve"><value>Sonst</value></data>
 </root>

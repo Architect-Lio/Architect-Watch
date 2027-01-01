@@ -9,6 +9,9 @@ public record TrackerStats(int RaidsToday, int RaidsWeek, int DungeonsToday, int
 /// <summary>Der Raid oder Dungeon, in dem der Spieler gerade ist.</summary>
 public record CurrentActivity(uint Hash, int Mode, DateTimeOffset Started);
 
+/// <summary>Womit sich der Spieler gerade beschäftigt. Orbit steht auch für soziale Bereiche wie den Turm.</summary>
+public enum PlayMode { Run, Orbit, Other }
+
 /// <summary>
 /// Was der Spieler gerade macht. Activity ist null, wenn er in keinem Raid oder Dungeon ist. Left ist dann der Beginn
 /// dessen, was er stattdessen macht, zum Beispiel Orbit. Party ist der Einsatztrupp.
@@ -18,6 +21,8 @@ public record PlayerStatus(bool Known, CurrentActivity? Activity, DateTimeOffset
 {
     /// <summary>Klasse des zuletzt gespielten Charakters: 0 Titan, 1 Jäger, 2 Warlock. Null, wenn Bungie sie nicht nennt.</summary>
     public int? Class { get; init; }
+
+    public PlayMode Mode { get; init; } = PlayMode.Orbit;
 }
 
 /// <summary>
@@ -44,6 +49,7 @@ public class BungieTracker(HttpClient http)
     private const string ReportRoot = "https://stats.bungie.net/Platform/Destiny2/Stats/PostGameCarnageReport/";
     public const int RaidMode = 4;
     public const int DungeonMode = 82;
+    private const int SocialMode = 40;
     private const int PageSize = 100;
     private const int MaxReports = 30; // so viele schnellste Runs werden für die Bestzeit höchstens geprüft
 
@@ -106,18 +112,23 @@ public class BungieTracker(HttpClient http)
             return new PlayerStatus(false, null, null, []);
 
         DateTimeOffset? left = null;
+        var doing = PlayMode.Orbit;
         foreach (var character in characters.EnumerateObject())
         {
             var hash = character.Value.GetProperty("currentActivityHash").GetUInt32();
             if (hash == 0) continue;
 
             var started = character.Value.GetProperty("dateActivityStarted").GetDateTimeOffset();
-            var mode = character.Value.TryGetProperty("currentActivityModeTypes", out var modes) && modes.ValueKind == JsonValueKind.Array
-                ? modes.EnumerateArray().Select(m => m.GetInt32()).FirstOrDefault(m => m is RaidMode or DungeonMode) : 0;
-            if (mode != 0) return new PlayerStatus(true, new CurrentActivity(hash, mode, started), null, Party(profile));
-            if (left == null || started > left) left = started;
+            List<int> modes = character.Value.TryGetProperty("currentActivityModeTypes", out var types) && types.ValueKind == JsonValueKind.Array
+                ? types.EnumerateArray().Select(m => m.GetInt32()).ToList() : []; // leer im Orbit
+            var mode = modes.FirstOrDefault(m => m is RaidMode or DungeonMode);
+            if (mode != 0)
+                return new PlayerStatus(true, new CurrentActivity(hash, mode, started), null, Party(profile)) { Mode = PlayMode.Run };
+            if (left != null && started <= left) continue; // ein Charakter, der vorher gespielt wurde
+            left = started;
+            doing = modes.Count == 0 || modes.Contains(SocialMode) ? PlayMode.Orbit : PlayMode.Other;
         }
-        return new PlayerStatus(true, null, left, []);
+        return new PlayerStatus(true, null, left, []) { Mode = doing };
     }
 
     private static List<PartyMember> Party(JsonElement profile)

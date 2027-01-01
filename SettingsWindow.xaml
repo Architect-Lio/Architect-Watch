@@ -105,7 +105,16 @@
                             <TextBlock Text="{local:Text OffsetY}" VerticalAlignment="Center" />
                         </DockPanel>
                     </UniformGrid>
-                    <TextBlock Text="{local:Text MoreInfos}" Margin="0,8,0,4" />
+                    <CheckBox x:Name="ProfilesBox" Style="{StaticResource Toggle}" Content="{local:Text Profiles}" ToolTip="{local:Text ProfilesTip}" Margin="0,6,0,0" />
+                    <DockPanel Margin="0,2,0,4" MinHeight="31">
+                        <!-- Tag = PlayMode -->
+                        <StackPanel x:Name="Profiles" DockPanel.Dock="Right" Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource Tab}" GroupName="Profile" Tag="Run" Content="{local:Text ProfileRun}" />
+                            <RadioButton Style="{StaticResource Tab}" GroupName="Profile" Tag="Orbit" Content="{local:Text ProfileOrbit}" />
+                            <RadioButton Style="{StaticResource Tab}" GroupName="Profile" Tag="Other" Content="{local:Text ProfileOther}" />
+                        </StackPanel>
+                        <TextBlock Text="{local:Text MoreInfos}" VerticalAlignment="Center" />
+                    </DockPanel>
                     <!-- Tag = Name in settings.json -->
                     <UniformGrid x:Name="BarInfos" Columns="4">
                         <ToggleButton Style="{StaticResource Chip}" Content="{local:Text Clock}" Tag="Uhr" />
