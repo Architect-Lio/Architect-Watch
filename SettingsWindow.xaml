@@ -69,6 +69,7 @@
                     <CheckBox x:Name="DimBox" Style="{StaticResource Toggle}" Content="{local:Text ShowDim}" />
                     <CheckBox x:Name="DimSavingBox" Style="{StaticResource Toggle}" Content="{local:Text DimSaving}" ToolTip="{local:Text DimSavingTip}" />
                     <CheckBox x:Name="AchievementsBox" Style="{StaticResource Toggle}" Content="{local:Text Achievements}" ToolTip="{local:Text AchievementsTip}" />
+                    <CheckBox x:Name="LeaderboardBox" Style="{StaticResource Toggle}" Content="{local:Text Leaderboard}" ToolTip="{local:Text LeaderboardTip}" />
                     <CheckBox x:Name="ClicksBox" Style="{StaticResource Toggle}" />
                 </StackPanel>
             </Border>

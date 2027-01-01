@@ -198,8 +198,8 @@ public partial class MainWindow : Window
         ResetRow.Visibility = Visible(_settings.ResetAnzeigen);
         TrackerCard.Visibility = Visible(_settings.TrackerAnzeigen || _settings.ResetAnzeigen);
         DimButton.Visibility = Visible(_settings.DimAnzeigen);
-        StatsButton.Visibility = Visible(_settings.ErfolgeAnzeigen);
-        if (!_settings.ErfolgeAnzeigen) _statsWindow?.Close();
+        StatsButton.Visibility = Visible(_settings.ErfolgeAnzeigen || _settings.RanglisteAnzeigen);
+        _statsWindow?.Close(); // zeigt sonst vielleicht Abgeschaltetes oder den alten Namen
         _scale = _settings.OverlayScale;
         PlaceOverlay();
         RaidsToday.Text = RaidsWeek.Text = DungeonsToday.Text = DungeonsWeek.Text = "–";
@@ -560,7 +560,7 @@ public partial class MainWindow : Window
             _statsWindow.Activate();
             return;
         }
-        _statsWindow = new StatsWindow(() => _settings, _achievements);
+        _statsWindow = new StatsWindow(_settings, _achievements, _tracker, _apiKey);
         _statsWindow.Closed += (_, _) => _statsWindow = null;
         _statsWindow.Show();
     }

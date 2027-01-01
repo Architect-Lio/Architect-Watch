@@ -258,7 +258,7 @@
   <data name="ProfileRun" xml:space="preserve"><value>Raid und Dungeon</value></data>
   <data name="ProfileOrbit" xml:space="preserve"><value>Orbit und Turm</value></data>
   <data name="ProfileOther" xml:space="preserve"><value>Sonst</value></data>
-  <data name="TitleStats" xml:space="preserve"><value>Architect – Erfolge</value></data>
+  <data name="TitleStats" xml:space="preserve"><value>Architect – Erfolge und Rangliste</value></data>
   <data name="Achievements" xml:space="preserve"><value>Erfolge</value></data>
   <data name="AchievementsTip" xml:space="preserve"><value>Abzeichen für deine Raids und Dungeons, hinter dem Urkunden-Symbol im Overlay. Gefragt wird Bungie nur nach einem geschafften Run und beim Öffnen.</value></data>
   <data name="BadgeRaids" xml:space="preserve"><value>{0} Raids geschafft</value></data>
@@ -281,4 +281,25 @@
   <data name="BadgeNew" xml:space="preserve"><value>Erfolg: {0}</value></data>
   <data name="BadgesNew" xml:space="preserve"><value>{0} neue Erfolge</value></data>
   <data name="BadgeBest" xml:space="preserve"><value>Eigene Bestzeit geschlagen</value></data>
+  <data name="StatsTip" xml:space="preserve"><value>Erfolge und Rangliste</value></data>
+  <data name="Leaderboard" xml:space="preserve"><value>Freunde-Rangliste</value></data>
+  <data name="LeaderboardTip" xml:space="preserve"><value>Vergleicht deine Bestzeiten und Abschlüsse mit Freunden, hinter dem Urkunden-Symbol im Overlay. Geladen wird nur, wenn du auf „Vergleichen“ klickst.</value></data>
+  <data name="LevelUsual" xml:space="preserve"><value>Standard</value></data>
+  <data name="RankBest" xml:space="preserve"><value>Bestzeit</value></data>
+  <data name="RankClears" xml:space="preserve"><value>Geschafft</value></data>
+  <data name="RankCompare" xml:space="preserve"><value>Vergleichen</value></data>
+  <data name="RankLoading" xml:space="preserve"><value>Liste wird geladen …</value></data>
+  <data name="RankHint" xml:space="preserve"><value>Klick auf „Vergleichen“.</value></data>
+  <data name="RankNoFriends" xml:space="preserve"><value>Trag unten die Bungie-Namen deiner Freunde ein.</value></data>
+  <data name="RankProgress" xml:space="preserve"><value>{0} von {1} geladen …</value></data>
+  <data name="RankCanceled" xml:space="preserve"><value>Abgebrochen</value></data>
+  <data name="RankRules" xml:space="preserve"><value>Bestzeiten gelten nur für ganze Runs ohne Checkpoint.</value></data>
+  <data name="RankFailed" xml:space="preserve"><value>nicht geladen</value></data>
+  <data name="RankCut" xml:space="preserve"><value>aus den letzten {0} Runs</value></data>
+  <data name="FriendAdd" xml:space="preserve"><value>Hinzufügen</value></data>
+  <data name="FriendName" xml:space="preserve"><value>Bungie-Name des Freundes</value></data>
+  <data name="FriendTip" xml:space="preserve"><value>Die Namen stehen nur auf deinem PC. Sichtbar ist, was dein Freund bei Bungie öffentlich zeigt.</value></data>
+  <data name="FriendRemove" xml:space="preserve"><value>Aus der Liste entfernen</value></data>
+  <data name="FriendKnown" xml:space="preserve"><value>Der Name steht schon in der Liste.</value></data>
+  <data name="FriendLimit" xml:space="preserve"><value>Mehr als {0} Freunde gehen nicht.</value></data>
 </root>

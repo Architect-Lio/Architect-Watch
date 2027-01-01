@@ -139,6 +139,7 @@ public partial class SettingsWindow : Window
                 DimBox.IsChecked = settings.DimAnzeigen;
                 DimSavingBox.IsChecked = settings.DimSparsam;
                 AchievementsBox.IsChecked = settings.ErfolgeAnzeigen;
+                LeaderboardBox.IsChecked = settings.RanglisteAnzeigen;
                 ClicksBox.IsChecked = settings.KlicksDurchlassen;
 
                 break;
@@ -202,6 +203,7 @@ public partial class SettingsWindow : Window
         settings.DimAnzeigen = DimBox.IsChecked == true;
         settings.DimSparsam = DimSavingBox.IsChecked == true;
         settings.ErfolgeAnzeigen = AchievementsBox.IsChecked == true;
+        settings.RanglisteAnzeigen = LeaderboardBox.IsChecked == true;
         settings.KlicksDurchlassen = ClicksBox.IsChecked == true;
 
         settings.LeisteAnzeigen = BarBox.IsChecked == true;

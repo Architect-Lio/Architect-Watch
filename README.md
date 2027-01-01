@@ -25,6 +25,7 @@ The pictures show the app with sample data.
 - **DIM:** Destiny Item Manager in its own window, plus hotkeys to equip loadouts. Changing loadouts only works in orbit or in social spaces like the Tower, Bungie does not allow it in activities.
 - **Class designs:** the colors can follow your class: Titan, Hunter or Warlock. You can change each design, and your own colors stay saved.
 - **Achievements:** badges for your raids and dungeons, for example 50 clears, ten different raids or a full raid without dying. New ones appear briefly in the bar. Only real Bungie data counts, and full runs must not start at a checkpoint.
+- **Friends leaderboard:** add up to ten friends by Bungie name and compare best times and clears per raid, dungeon and difficulty. It only loads when you click, the names stay on your PC, and private profiles show up as "private".
 - **Your look:** the size of overlay and bar (75 to 200%), colors, keys and sounds are up to you. You see sizes and colors change right away.
 
 Every feature can be turned off in the settings (gear icon).
@@ -32,6 +33,11 @@ Every feature can be turned off in the settings (gear icon).
 <p>
   <img src="docs/images/settings.en.png" width="380" alt="Settings: language and what the overlay shows">
   <img src="docs/images/appearance.en.png" width="380" alt="Settings: size and colors">
+</p>
+
+<p>
+  <img src="docs/images/achievements.en.png" width="380" alt="Achievements with progress">
+  <img src="docs/images/leaderboard.en.png" width="380" alt="Friends leaderboard with best times and clears">
 </p>
 
 Game data comes from the official Bungie API and from DIM. The raid and dungeon icons belong to Bungie, the app downloads them from bungie.net on first start.

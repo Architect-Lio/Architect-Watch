@@ -3,10 +3,30 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Architect"
         Title="{local:Text TitleStats}" Style="{StaticResource PanelWindow}" Topmost="False"
-        Width="620" Height="600" WindowStartupLocation="CenterScreen"
+        Width="660" Height="600" WindowStartupLocation="CenterScreen"
         MouseLeftButtonDown="Window_MouseLeftButtonDown">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="ShowIf" />
+        <Style x:Key="PickItem" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Back" Background="Transparent" CornerRadius="7" Padding="8,5" Margin="0,0,6,0">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Back" Property="Background" Value="{StaticResource PillBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Back" Property="Background" Value="{StaticResource PillHoverBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -15,7 +35,93 @@
         </Grid.ColumnDefinitions>
 
         <Grid Margin="12">
-            <DockPanel x:Name="BadgePage">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <StackPanel x:Name="Tabs" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8">
+                <RadioButton x:Name="BadgeTab" Style="{StaticResource Tab}" Content="{local:Text Achievements}" Checked="Tab_Checked" />
+                <RadioButton x:Name="RankTab" Style="{StaticResource Tab}" Content="{local:Text Leaderboard}" Checked="Tab_Checked" />
+            </StackPanel>
+
+            <DockPanel x:Name="RankPage" Grid.Row="1" Visibility="Collapsed">
+                <Border DockPanel.Dock="Left" Style="{StaticResource Card}" Width="200" Margin="0,0,8,0" Padding="8,10,2,10">
+                    <DockPanel>
+                        <UniformGrid DockPanel.Dock="Top" Rows="1" Margin="0,0,6,6">
+                            <RadioButton x:Name="RaidTab" Style="{StaticResource Tab}" Content="{local:Text Raids}" GroupName="Kind" Checked="Kind_Checked" />
+                            <RadioButton x:Name="DungeonTab" Style="{StaticResource Tab}" Content="{local:Text Dungeons}" GroupName="Kind" Checked="Kind_Checked" />
+                        </UniformGrid>
+                        <ListBox x:Name="ActivityList" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PickItem}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Activity_Changed"
+                                 AutomationProperties.Name="{local:Text Leaderboard}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+
+                <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="0">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Pill}" Content="{local:Text FriendAdd}" Margin="8,0,0,0" Click="AddFriend_Click" />
+                        <TextBox x:Name="FriendBox" Style="{StaticResource Input}" Tag="Name#1234" PreviewKeyDown="Friend_KeyDown"
+                                 AutomationProperties.Name="{local:Text FriendName}" ToolTip="{local:Text FriendTip}" />
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <DockPanel>
+                        <WrapPanel x:Name="Levels" DockPanel.Dock="Top" Margin="0,0,0,6" />
+                        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button x:Name="CompareButton" DockPanel.Dock="Right" Style="{StaticResource Pill}" Click="Compare_Click" VerticalAlignment="Bottom" />
+                            <TextBlock x:Name="RankStatus" FontSize="12" Opacity="0.7" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        </DockPanel>
+                        <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="76" />
+                                <ColumnDefinition Width="76" />
+                                <ColumnDefinition Width="26" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="2" Text="{local:Text RankBest}" FontSize="11" Opacity="0.6" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="3" Text="{local:Text RankClears}" FontSize="11" Opacity="0.6" HorizontalAlignment="Right" />
+                        </Grid>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="RankList" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,3" Opacity="{Binding Opacity}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="24" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="76" />
+                                                <ColumnDefinition Width="76" />
+                                                <ColumnDefinition Width="26" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Place}" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontWeight="{Binding Weight}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                                <TextBlock Text="{Binding Note}" FontSize="11" Opacity="0.7" TextWrapping="Wrap"
+                                                           Visibility="{Binding HasNote, Converter={StaticResource ShowIf}}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{Binding Best}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding Clears}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <Button Grid.Column="4" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="9" Content="&#xE8BB;"
+                                                    HorizontalAlignment="Right" ToolTip="{local:Text FriendRemove}" Click="RemoveFriend_Click"
+                                                    AutomationProperties.Name="{Binding Name, Converter={local:FormatText RemoveItem}}"
+                                                    Visibility="{Binding IsFriend, Converter={StaticResource ShowIf}}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </DockPanel>
+
+            <DockPanel x:Name="BadgePage" Grid.Row="1" Visibility="Collapsed">
                 <Border DockPanel.Dock="Top" Style="{StaticResource Card}">
                     <DockPanel>
                         <TextBlock x:Name="BadgeCount" DockPanel.Dock="Right" FontSize="20" VerticalAlignment="Center" />

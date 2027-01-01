@@ -121,8 +121,8 @@
                             AutomationProperties.Name="DIM" Click="DimButton_Click">
                         <Path Data="{StaticResource DimIcon}" Fill="#F37321" Stretch="Uniform" Width="18" Height="18" />
                     </Button>
-                    <Button x:Name="StatsButton" Style="{StaticResource IconButton}" Content="&#xEB95;" ToolTip="{local:Text Achievements}"
-                            AutomationProperties.Name="{local:Text Achievements}" Click="OpenStats_Click" />
+                    <Button x:Name="StatsButton" Style="{StaticResource IconButton}" Content="&#xEB95;" ToolTip="{local:Text StatsTip}"
+                            AutomationProperties.Name="{local:Text StatsTip}" Click="OpenStats_Click" />
                     <Button Style="{StaticResource IconButton}" Content="&#xE713;" ToolTip="{local:Text Settings}"
                             AutomationProperties.Name="{local:Text Settings}" Click="OpenMenu_Click" />
                     <StackPanel x:Name="TimerButtons">

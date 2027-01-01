@@ -26,7 +26,7 @@ public record PlayerStatus(bool Known, CurrentActivity? Activity, DateTimeOffset
 }
 
 /// <summary>Ein geschaffter Run aus dem Verlauf. FromStart ist false, wenn der Spieler erst später dazukam.</summary>
-public record PastRun(uint Hash, string Instance, DateTimeOffset Start, TimeSpan Duration, int Deaths, bool FromStart);
+public record PastRun(uint Hash, uint Reference, string Instance, DateTimeOffset Start, TimeSpan Duration, int Deaths, bool FromStart);
 
 /// <summary>Geschaffte Runs eines Spielers. Seen zählt auch abgebrochene. Cut heißt, dass es noch ältere gibt.</summary>
 public record PastRuns(List<PastRun> Clears, int Seen, bool Cut);
@@ -321,7 +321,7 @@ public class BungieTracker(HttpClient http)
                 seen += activities.GetArrayLength();
                 foreach (var run in activities.EnumerateArray().Where(IsCompleted))
                     clears[InstanceId(run)] = new PastRun(run.GetProperty("activityDetails").GetProperty("directorActivityHash").GetUInt32(),
-                        InstanceId(run), Period(run), TimeSpan.FromSeconds(Seconds(run)), (int)Value(run, "deaths"), Value(run, "startSeconds") <= 60);
+                        run.GetProperty("activityDetails").GetProperty("referenceId").GetUInt32(), InstanceId(run), Period(run), TimeSpan.FromSeconds(Seconds(run)), (int)Value(run, "deaths"), Value(run, "startSeconds") <= 60);
                 if (activities.GetArrayLength() < LargePage) break;
             }
         return new PastRuns([.. clears.Values], seen, cut);

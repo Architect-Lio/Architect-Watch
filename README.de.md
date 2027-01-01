@@ -25,6 +25,7 @@ Die Bilder zeigen die App mit Beispieldaten.
 - **DIM:** Destiny Item Manager in einem eigenen Fenster und Hotkeys zum Ausrüsten von Loadouts. Das Wechseln geht nur im Orbit oder in sozialen Bereichen wie dem Turm, in Aktivitäten lässt Bungie es nicht zu.
 - **Klassen-Designs:** Die Farben können mit deiner Klasse wechseln: Titan, Jäger oder Warlock. Jedes Design lässt sich anpassen, und deine eigenen Farben bleiben gespeichert.
 - **Erfolge:** Abzeichen für deine Raids und Dungeons, zum Beispiel für 50 Abschlüsse, zehn verschiedene Raids oder einen ganzen Raid ohne Tod. Neue erscheinen kurz in der Leiste. Es zählen nur echte Daten von Bungie, und ganze Runs dürfen nicht an einem Checkpoint beginnen.
+- **Freunde-Rangliste:** Trag bis zu zehn Freunde mit ihrem Bungie-Namen ein und vergleicht Bestzeiten und Abschlüsse je Raid, Dungeon und Schwierigkeitsgrad. Geladen wird nur auf Klick, die Namen bleiben auf deinem PC, und verborgene Profile erscheinen als „privat“.
 - **Dein Aussehen:** Die Größe von Overlay und Leiste (75 bis 200 %), Farben, Tasten und Sounds stellst du selbst ein. Größe und Farben siehst du dabei sofort.
 
 Jede Funktion lässt sich in den Einstellungen (Zahnrad) abschalten.
@@ -32,6 +33,11 @@ Jede Funktion lässt sich in den Einstellungen (Zahnrad) abschalten.
 <p>
   <img src="docs/images/settings.de.png" width="380" alt="Einstellungen: Sprache und was das Overlay zeigt">
   <img src="docs/images/appearance.de.png" width="380" alt="Einstellungen: Größe und Farben">
+</p>
+
+<p>
+  <img src="docs/images/achievements.de.png" width="380" alt="Erfolge mit Fortschritt">
+  <img src="docs/images/leaderboard.de.png" width="380" alt="Freunde-Rangliste mit Bestzeiten und Abschlüssen">
 </p>
 
 Die Spieldaten kommen aus der offiziellen Bungie-API und aus DIM. Die Symbole für Raid und Dungeon gehören Bungie, die App lädt sie beim ersten Start von bungie.net.

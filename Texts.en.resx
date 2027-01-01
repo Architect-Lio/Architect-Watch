@@ -258,7 +258,7 @@
   <data name="ProfileRun" xml:space="preserve"><value>Raid and dungeon</value></data>
   <data name="ProfileOrbit" xml:space="preserve"><value>Orbit and Tower</value></data>
   <data name="ProfileOther" xml:space="preserve"><value>Other</value></data>
-  <data name="TitleStats" xml:space="preserve"><value>Architect – Achievements</value></data>
+  <data name="TitleStats" xml:space="preserve"><value>Architect – Achievements and leaderboard</value></data>
   <data name="Achievements" xml:space="preserve"><value>Achievements</value></data>
   <data name="AchievementsTip" xml:space="preserve"><value>Badges for your raids and dungeons, behind the certificate icon in the overlay. Bungie is only asked after a cleared run and when you open them.</value></data>
   <data name="BadgeRaids" xml:space="preserve"><value>{0} raids cleared</value></data>
@@ -281,4 +281,25 @@
   <data name="BadgeNew" xml:space="preserve"><value>Achievement: {0}</value></data>
   <data name="BadgesNew" xml:space="preserve"><value>{0} new achievements</value></data>
   <data name="BadgeBest" xml:space="preserve"><value>Beat your own best time</value></data>
+  <data name="StatsTip" xml:space="preserve"><value>Achievements and leaderboard</value></data>
+  <data name="Leaderboard" xml:space="preserve"><value>Friends leaderboard</value></data>
+  <data name="LeaderboardTip" xml:space="preserve"><value>Compares your best times and clears with friends, behind the certificate icon in the overlay. It only loads when you click “Compare”.</value></data>
+  <data name="LevelUsual" xml:space="preserve"><value>Standard</value></data>
+  <data name="RankBest" xml:space="preserve"><value>Best time</value></data>
+  <data name="RankClears" xml:space="preserve"><value>Clears</value></data>
+  <data name="RankCompare" xml:space="preserve"><value>Compare</value></data>
+  <data name="RankLoading" xml:space="preserve"><value>Loading list …</value></data>
+  <data name="RankHint" xml:space="preserve"><value>Click “Compare”.</value></data>
+  <data name="RankNoFriends" xml:space="preserve"><value>Enter your friends' Bungie names below.</value></data>
+  <data name="RankProgress" xml:space="preserve"><value>{0} of {1} loaded …</value></data>
+  <data name="RankCanceled" xml:space="preserve"><value>Canceled</value></data>
+  <data name="RankRules" xml:space="preserve"><value>Best times only count full runs without a checkpoint.</value></data>
+  <data name="RankFailed" xml:space="preserve"><value>not loaded</value></data>
+  <data name="RankCut" xml:space="preserve"><value>from the last {0} runs</value></data>
+  <data name="FriendAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="FriendName" xml:space="preserve"><value>Friend's Bungie name</value></data>
+  <data name="FriendTip" xml:space="preserve"><value>The names stay on your PC. You see what your friend shows publicly at Bungie.</value></data>
+  <data name="FriendRemove" xml:space="preserve"><value>Remove from the list</value></data>
+  <data name="FriendKnown" xml:space="preserve"><value>This name is already in the list.</value></data>
+  <data name="FriendLimit" xml:space="preserve"><value>No more than {0} friends are possible.</value></data>
 </root>

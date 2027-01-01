@@ -49,6 +49,10 @@ public class OverlaySettings
     public bool ErfolgeAnzeigen { get; set; } = true;
     public bool ErfolgeMelden { get; set; } = true; // neue Erfolge kurz in der Leiste zeigen
 
+    // Freunde-Rangliste: Bungie-Namen wie Name#1234. Sie stehen nur hier und werden nur bei Bungie nachgeschlagen
+    public bool RanglisteAnzeigen { get; set; } = true;
+    public List<string> Freunde { get; set; } = [];
+
     // Schmale Leiste für das Spiel. LeisteSeite: Links, Mitte oder Rechts
     public bool LeisteAnzeigen { get; set; } = true;
     public bool LeisteNurImSpiel { get; set; } = false;
